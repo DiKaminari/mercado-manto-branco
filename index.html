@@ -884,7 +884,7 @@ $('btnTrocarSenha').onclick = trocarSenha;
 function slugify(s){ return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
 
 function telaMestre(){
-  if (!IS_GM) return '<div class="card"><p class="muted">Área do Mestre.</p></div>';
+  if (!IS_GM && !SOU_VISITANTE) return '<div class="card"><p class="muted">Área do Mestre.</p></div>';
   const pend = Object.entries(DB.orders).filter(([, o]) => o.status === 'pendente').sort((a, b) => a[1].ts - b[1].ts);
   const shops = Object.entries(DB.shops);
   const logs = Object.entries(DB.log).sort((a, b) => b[1].ts - a[1].ts).slice(0, 200);
