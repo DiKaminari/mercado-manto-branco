@@ -87,6 +87,7 @@
   .slot .ic{font-size:27px; line-height:1.1;}
   .slot .icimg{width:66%; height:58%; object-fit:contain; filter:drop-shadow(0 2px 3px rgba(0,0,0,.65));}
   .coinimg{width:1.25em; height:1.25em; object-fit:contain; vertical-align:-.3em; margin-right:.3em;}
+  .icimg-sm{width:24px; height:24px; object-fit:contain; vertical-align:-6px; margin-right:5px;}
   .slot .nm{font-size:9px; color:var(--paper-dim); margin-top:2px; max-height:22px; overflow:hidden;}
   .slot .qtd{position:absolute; right:4px; bottom:2px; font-size:11px; color:var(--gold-pale); font-weight:bold; text-shadow:0 1px 2px #000;}
   .slot .pr{position:absolute; left:4px; bottom:2px; font-size:10px; color:var(--gold-pale);}
@@ -331,6 +332,10 @@ const ICONS = new Set(['racao','refeicao','vinho-comum','vinho-fino','aguardente
 function iconeHTML(id, cat){
   if (ICONS.has(id)) return `<img class="icimg" src="icones/${id}.webp" alt="${esc(cat.name)}" loading="lazy">`;
   return `<span class="ic">${esc(cat.icon || '❔')}</span>`;
+}
+function iconeMini(id, cat){
+  if (ICONS.has(id)) return `<img class="icimg-sm" src="icones/${id}.webp" alt="" loading="lazy">`;
+  return esc(cat.icon || '❔') + ' ';
 }
 const COIN_IMG = '<img class="coinimg" src="icones/tibar.webp" alt="tibar">';
 const agora = () => Date.now();
@@ -593,7 +598,7 @@ function abrirItemInv(itemId){
   const tenho = (DB.players[ME].inv || {})[itemId] || 0;
   if (tenho <= 0) return;
   dlgItemId = itemId;
-  $('diTitle').textContent = (cat.icon || '') + ' ' + cat.name;
+  $('diTitle').innerHTML = iconeMini(itemId, cat) + esc(cat.name);
   $('diInfo').innerHTML = `
     <div class="kv"><span>Categoria</span><b>${esc(cat.cat || '')}</b></div>
     <div class="kv"><span>Você tem</span><b>${tenho}</b></div>
@@ -664,7 +669,7 @@ function abrirItemLoja(shopId, entryId){
   if (!shop || !entry || !cat) return;
   dlgShopId = shopId; dlgEntryId = entryId;
   const preco = precoFinal(shop, entry, entryId);
-  $('dsTitle').textContent = (cat.icon || '') + ' ' + cat.name;
+  $('dsTitle').innerHTML = iconeMini(entryId, cat) + esc(cat.name);
   $('dsInfo').innerHTML = `
     <div class="kv"><span>Loja</span><b>${esc(shop.name)}</b></div>
     <div class="kv"><span>Preço agora</span><b>${fmtT(preco)}</b></div>
@@ -784,7 +789,7 @@ function telaMestre(){
       </div>
       <div class="lista">
       ${entries.map(([iid, e]) => { const cat = DB.catalog[iid] || {name:iid, icon:'❔', price:0}; return `<div class="linha">
-        <span style="min-width:140px;">${esc(cat.icon || '')} ${esc(cat.name)}<br><span class="muted">catálogo: ${fmtT(cat.price)}</span></span>
+        <span style="min-width:140px;">${iconeMini(iid, cat)}${esc(cat.name)}<br><span class="muted">catálogo: ${fmtT(cat.price)}</span></span>
         <span>estoque <input type="number" id="stk-${sid}-${iid}" value="${e.stock == null ? '' : e.stock}" placeholder="∞" style="width:70px; margin:0;">
         preço <input type="number" step="0.1" id="prc-${sid}-${iid}" value="${e.price == null ? '' : e.price}" placeholder="catálogo" style="width:80px; margin:0;">
         guerra <select id="war-${sid}-${iid}" style="width:auto; margin:0;"><option value="0" ${+e.war !== 1 ? 'selected' : ''}>fica</option><option value="1" ${+e.war === 1 ? 'selected' : ''}>some</option></select>
@@ -821,7 +826,7 @@ function telaMestre(){
     <button onclick="gmSalvarCatalogo()">Salvar item no catálogo</button>
     <span class="muted">Salvar com um id que já existe edita o item.</span>
     <div class="lista" style="margin-top:10px; max-height:260px; overflow-y:auto;">
-    ${catEntries.map(([id, c]) => `<div class="linha"><span>${esc(c.icon || '❔')} ${esc(c.name)} <span class="muted">(${esc(id)} · ${esc(c.cat || '')})</span></span>
+    ${catEntries.map(([id, c]) => `<div class="linha"><span>${iconeMini(id, c)}${esc(c.name)} <span class="muted">(${esc(id)} · ${esc(c.cat || '')})</span></span>
       <span>${fmtT(c.price)} <button class="ghost" onclick="gmEditarCatalogo('${id}')">Editar</button></span></div>`).join('')}
     </div></div>`;
 
