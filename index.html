@@ -85,6 +85,8 @@
   .slot.vazio{cursor:default; background:#0b0709; border-color:#33261a;}
   .slot.vazio:hover{box-shadow:none; border-color:#33261a;}
   .slot .ic{font-size:27px; line-height:1.1;}
+  .slot .icimg{width:66%; height:58%; object-fit:contain; filter:drop-shadow(0 2px 3px rgba(0,0,0,.65));}
+  .coinimg{width:1.25em; height:1.25em; object-fit:contain; vertical-align:-.3em; margin-right:.3em;}
   .slot .nm{font-size:9px; color:var(--paper-dim); margin-top:2px; max-height:22px; overflow:hidden;}
   .slot .qtd{position:absolute; right:4px; bottom:2px; font-size:11px; color:var(--gold-pale); font-weight:bold; text-shadow:0 1px 2px #000;}
   .slot .pr{position:absolute; left:4px; bottom:2px; font-size:10px; color:var(--gold-pale);}
@@ -323,6 +325,14 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const round1 = n => Math.round((+n || 0) * 10) / 10;
 const fmt = n => { const v = round1(n); return (v % 1 === 0 ? String(v) : v.toFixed(1).replace('.', ',')); };
 const fmtT = n => fmt(n) + ' tibares';
+/* Ícones gerados (pasta icones/, WebP transparente 256px). Item fora do mapa cai no emoji do catálogo.
+   Item personalizado de jogador: basta gerar icones/<id>.webp e acrescentar o id aqui. */
+const ICONS = new Set(['racao','refeicao','vinho-comum','vinho-fino','aguardente','cantil','tocha','corda','saco-dormir','mochila','oleo','kit-medico','pocao-menor','antidoto','erva-marah','martelo','pa','cadeado','flechas','virotes','cargas','adaga','sal','mula','sela','mapa-colinas','perfume','espada-longa','machado-guerra','escudo','cota','reparo','ferradura','perfume-lotus','oleo-banho','frasco-sono','antidoto-s','semente-rara']);
+function iconeHTML(id, cat){
+  if (ICONS.has(id)) return `<img class="icimg" src="icones/${id}.webp" alt="${esc(cat.name)}" loading="lazy">`;
+  return `<span class="ic">${esc(cat.icon || '❔')}</span>`;
+}
+const COIN_IMG = '<img class="coinimg" src="icones/tibar.webp" alt="tibar">';
 const agora = () => Date.now();
 const dataHora = ts => new Date(ts).toLocaleString('pt-BR');
 function toast(msg){ const t = $('toast'); t.textContent = msg; t.style.opacity = 1; setTimeout(() => t.style.opacity = 0, 3200); }
@@ -472,7 +482,7 @@ function painelPersonagem(id){
   const c = charById(id), p = DB.players[id] || {gold:0};
   return `<div class="charpanel">${midiaPersonagem(c)}
     <h3>${esc(c.name)}</h3><div class="cls">${esc(c.cls)}</div>
-    <div class="bolsa"><span class="coin"></span>${fmtT(p.gold)}</div></div>`;
+    <div class="bolsa">${COIN_IMG}${fmtT(p.gold)}</div></div>`;
 }
 function gradeInventario(inv, clicavel){
   const itens = Object.keys(inv || {}).filter(k => inv[k] > 0);
@@ -480,7 +490,7 @@ function gradeInventario(inv, clicavel){
   itens.forEach(id => {
     const cat = DB.catalog[id] || {icon:'❔', name:id};
     html += `<div class="slot" ${clicavel ? `data-item="${id}"` : ''} title="${esc(cat.name)}">
-      <span class="ic">${esc(cat.icon || '❔')}</span><span class="nm">${esc(cat.name)}</span>
+      ${iconeHTML(id, cat)}<span class="nm">${esc(cat.name)}</span>
       ${inv[id] > 1 ? `<span class="qtd">×${inv[id]}</span>` : ''}</div>`;
   });
   const vazios = Math.max(0, GRID_MIN_SLOTS - itens.length);
@@ -498,7 +508,7 @@ function telaInventario(id, leitura){
       <p class="secao-t">${leitura ? 'Inventário de ' + esc(nomeDe(id)) : 'Meu Inventário'}</p>
       ${gradeInventario(p.inv, !leitura)}
       ${leitura ? '' : `<div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
-        <button id="btnDarGold"><span class="coin"></span>Dar tibares</button>
+        <button id="btnDarGold">${COIN_IMG}Dar tibares</button>
         <span class="muted" style="align-self:center">Toque num item pra vender ou enviar pra alguém. Venda paga ${Math.round(SELL_RATE * 100)}% do preço de catálogo, direto na sua bolsa.</span>
       </div>`}
     </div>
@@ -534,7 +544,7 @@ function telaMercado(){
     const cat = DB.catalog[id], preco = precoFinal(shop, e, id);
     const semEstoque = e.stock != null && +e.stock <= 0;
     return `<div class="slot" data-shop="${shopId}" data-entry="${id}" title="${esc(cat.name)}">
-      <span class="ic">${esc(cat.icon || '❔')}</span><span class="nm">${esc(cat.name)}</span>
+      ${iconeHTML(id, cat)}<span class="nm">${esc(cat.name)}</span>
       <span class="pr">${fmt(preco)}</span>
       ${e.stock != null ? `<span class="stk">restam ${e.stock}</span>` : ''}
       ${semEstoque ? '<span class="qtd" style="color:var(--bad)">esgotado</span>' : ''}</div>`;
@@ -563,7 +573,7 @@ function telaGrupo(){
   return `<div class="card">
     <p class="secao-t">Descanso longo — o grupo junto</p>
     <video class="grupo-video" src="${GROUP_VIDEO}" autoplay muted loop playsinline></video>
-    <div class="bolsa" style="margin-bottom:12px"><span class="coin"></span>Juntando todas as bolsas: ${fmtT(total)}</div>
+    <div class="bolsa" style="margin-bottom:12px">${COIN_IMG}Juntando todas as bolsas: ${fmtT(total)}</div>
     ${gradeInventario(combinado, false)}
     <p class="muted" style="margin-top:10px">Visão de descanso: tudo que o grupo carrega, somado. Cada bolsa continua sendo de cada uma — nada aqui é caixa comum.</p>
   </div>`;
