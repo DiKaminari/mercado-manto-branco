@@ -204,6 +204,23 @@
   <p class="muted">O pedido vai pro Mestre aprovar. Nada debita até ele aprovar.</p>
 </dialog>
 
+<!-- ============ DIÁLOGO: item visto pelo Mestre ============ -->
+<dialog id="dlgGm">
+  <h3 id="gmTitle">Item</h3>
+  <div id="gmInfo"></div>
+  <label>Quantidade</label>
+  <input type="number" id="gmQty" min="0" value="1">
+  <label>Transferir para</label>
+  <select id="gmTo"></select>
+  <div class="dlgbtns">
+    <button class="ghost" onclick="fechar('dlgGm')">Fechar</button>
+    <button class="danger" id="gmRemover">Remover</button>
+    <button class="wine" id="gmTransferir">Transferir</button>
+    <button id="gmDefinir">Definir qtd</button>
+  </div>
+  <p class="muted">"Definir qtd" troca o total dela pelo valor do campo; "Transferir" move essa quantidade pra outra personagem. Tudo fica no log e pode ser desfeito.</p>
+</dialog>
+
 <!-- ============ DIÁLOGO: conta ============ -->
 <dialog id="dlgConta">
   <h3>Minha conta</h3>
@@ -338,7 +355,7 @@ const fmt = n => { const v = round1(n); return (v % 1 === 0 ? String(v) : v.toFi
 const fmtT = n => fmt(n) + ' tibares';
 /* Ícones gerados (pasta icones/, WebP transparente 256px). Item fora do mapa cai no emoji do catálogo.
    Item personalizado de jogador: basta gerar icones/<id>.webp e acrescentar o id aqui. */
-const ICONS = new Set(['racao','refeicao','vinho-comum','vinho-fino','aguardente','cantil','tocha','corda','saco-dormir','mochila','oleo','kit-medico','pocao-menor','antidoto','erva-marah','martelo','pa','cadeado','flechas','virotes','cargas','adaga','sal','mula','sela','mapa-colinas','perfume','espada-longa','machado-guerra','escudo','cota','reparo','ferradura','perfume-lotus','oleo-banho','frasco-sono','antidoto-s','semente-rara','presa-negra','dedo-de-ente','pocao-curar-ferimentos','pocao-essencia','pocao-bola-fogo','pocao-fisico-divino','balsamo-restaurador','essencia-mana','peconha-potente','reflexo-raposa','coracao-purpura','bolinho-jade','maleta-medicamentos','armadura-couro','escudo-leve','gibao-aprimorado','gibao-modificado','gibao-pele','botas-reforcadas','luva-pelica','veste-seda','camisa-bufante','anel-camuflagem-fajuta','bandoleira-pocoes','ferramentas-alquimia','instrumento-alquimia','gazua','arpeu','espelho','corda-mitral','instrumentos-cozinheiro','estojo-disfarces','cosmeticos','colecao-livros','livros-receitas','cordas-violino','pratos-vidro','copos-vidro','flechas-mitril','flechas-vidro','saco-doces','saco-cinzas']);
+const ICONS = new Set(['racao','refeicao','vinho-comum','vinho-fino','aguardente','cantil','tocha','corda','saco-dormir','mochila','oleo','kit-medico','pocao-menor','antidoto','erva-marah','martelo','pa','cadeado','flechas','virotes','cargas','adaga','sal','mula','sela','mapa-colinas','perfume','espada-longa','machado-guerra','escudo','cota','reparo','ferradura','perfume-lotus','oleo-banho','frasco-sono','antidoto-s','semente-rara','presa-negra','dedo-de-ente','pocao-curar-ferimentos','pocao-essencia','pocao-bola-fogo','pocao-fisico-divino','balsamo-restaurador','essencia-mana','peconha-potente','reflexo-raposa','coracao-purpura','bolinho-jade','maleta-medicamentos','armadura-couro','escudo-leve','gibao-aprimorado','gibao-modificado','gibao-pele','botas-reforcadas','luva-pelica','veste-seda','camisa-bufante','anel-camuflagem-fajuta','bandoleira-pocoes','ferramentas-alquimia','instrumento-alquimia','gazua','arpeu','espelho','corda-mitral','instrumentos-cozinheiro','estojo-disfarces','cosmeticos','colecao-livros','livros-receitas','cordas-violino','pratos-vidro','copos-vidro','flechas-mitril','flechas-vidro','saco-doces','saco-cinzas','varinha-mitral','chapeu-mistico','robe-mistico','pingente-wynna','lingerie-magica']);
 function iconeHTML(id, cat){
   if (ICONS.has(id)) return `<img class="icimg" src="icones/${id}.webp" alt="${esc(cat.name)}" loading="lazy">`;
   return `<span class="ic">${esc(cat.icon || '❔')}</span>`;
@@ -365,7 +382,7 @@ function seedIfEmpty(){
       catalog: SEED_CATALOG,
       shops: SEED_SHOPS,
       players: players,
-      state: {phase:'calma', activeShop:null}
+      state: {phase:'calma', activeShop:null, location:'Vila do Manto Branco', locations:['Vila do Manto Branco']}
     };
     return db.ref().update(data).then(() => {
       pushLog('sistema', ME, 'Plataforma inaugurada: catálogo, lojas e saldos iniciais carregados.', null);
@@ -383,6 +400,16 @@ function rotuloSessao(sid){
   if (!sid) return 'fora de sessão';
   const s = (DB.sessions || {})[sid];
   return s ? s.label : 'sessão';
+}
+/* ---------- locais do mundo (as lojas moram num local; o grupo está num local por vez) ---------- */
+const LOCAL_PADRAO = 'Vila do Manto Branco';
+function localDe(shop){ return (shop && shop.local) || LOCAL_PADRAO; }
+function localAtual(){ return (DB.state && DB.state.location) || LOCAL_PADRAO; }
+function locaisConhecidos(){
+  const set = new Set([LOCAL_PADRAO]);
+  ((DB.state && DB.state.locations) || []).forEach(l => set.add(l));
+  Object.values(DB.shops || {}).forEach(s => set.add(localDe(s)));
+  return [...set];
 }
 
 /* ============================ PREÇOS ============================ */
@@ -456,12 +483,12 @@ function render(){
   /* barra do clima */
   const cb = $('climaBar');
   const ph = PHASES[DB.state.phase] || PHASES.calma;
-  cb.style.display = 'block'; cb.textContent = ph.label;
+  cb.style.display = 'block'; cb.textContent = localAtual() + ' · ' + ph.label;
   cb.className = DB.state.phase === 'guerra' ? 'guerra' : '';
   cb.id = 'climaBar';
   /* abas */
   const mercadoAberto = !!DB.state.activeShop && !!DB.shops[DB.state.activeShop];
-  const abas = [{id:'inventario', nome:'⚖ Meu Inventário'}];
+  const abas = [{id:'inventario', nome: IS_GM ? '⚖ Inventários' : '⚖ Meu Inventário'}];
   if (!IS_GM) abas.push({id:'personagens', nome:'👥 Personagens'});
   if (mercadoAberto) abas.push({id:'mercado', nome:'🏺 Mercado'});
   abas.push({id:'grupo', nome:'🔥 Grupo'});
@@ -501,12 +528,12 @@ function painelPersonagem(id){
     <h3>${esc(c.name)}</h3><div class="cls">${esc(c.cls)}</div>
     <div class="bolsa">${COIN_IMG}${fmtT(p.gold)}</div></div>`;
 }
-function gradeInventario(inv, clicavel){
+function gradeInventario(inv, clicavel, dono){
   const itens = Object.keys(inv || {}).filter(k => inv[k] > 0);
   let html = '<div class="grid">';
   itens.forEach(id => {
     const cat = DB.catalog[id] || {icon:'❔', name:id};
-    html += `<div class="slot" ${clicavel ? `data-item="${id}"` : ''} title="${esc(cat.name)}">
+    html += `<div class="slot" ${clicavel ? `data-item="${id}"${dono ? ` data-dono="${dono}"` : ''}` : ''} title="${esc(cat.name)}">
       ${iconeHTML(id, cat)}<span class="nm">${esc(cat.name)}</span>
       ${inv[id] > 1 ? `<span class="qtd">×${inv[id]}</span>` : ''}</div>`;
   });
@@ -537,8 +564,18 @@ function telaInventario(id, leitura){
   </div></div>`;
 }
 function telaInventarioMestre(){
-  return `<div class="card"><p class="secao-t">Mestre</p>
-    <p class="muted">Você é o Mestre — sua casa é o <b>Painel do Mestre</b>: sessões, pedidos, lojas, clima, saldos, inventários de todo mundo, catálogo e o log completo. A aba Grupo mostra o descanso longo do grupo.</p></div>`;
+  const todas = CHARACTERS.filter(c => DB.players[c.id]);
+  if (!vendoPersonagem || !DB.players[vendoPersonagem]) vendoPersonagem = todas[0].id;
+  const botoes = todas.map(c => `<button class="ghost" data-ver="${c.id}" style="${c.id === vendoPersonagem ? 'border-color:var(--gold); color:var(--gold);' : ''}">${esc(c.name)}</button>`).join(' ');
+  const p = DB.players[vendoPersonagem] || {gold:0, inv:{}};
+  return `<div style="margin-bottom:12px; display:flex; gap:8px; flex-wrap:wrap;">${botoes}</div>
+  <div class="layout">${painelPersonagem(vendoPersonagem)}<div class="conteudo">
+    <div class="card">
+      <p class="secao-t">Inventário de ${esc(nomeDe(vendoPersonagem))}</p>
+      ${gradeInventario(p.inv, true, vendoPersonagem)}
+      <p class="muted" style="margin-top:12px">Você é o Mestre: toque num item pra ajustar a quantidade, remover ou transferir pra outra personagem. Adicionar item novo e ajustar o saldo dela ficam no Painel do Mestre.</p>
+    </div>
+  </div></div>`;
 }
 
 /* ---------- Personagens (somente leitura) ---------- */
@@ -601,7 +638,10 @@ function telaGrupo(){
 function ligarBotoes(){
   const gv = $('grupoVideo');
   if (gv) gv.onerror = () => { const img = document.createElement('img'); img.className = 'grupo-video'; img.src = 'personagens/grupo-sentado-poster.jpg'; img.alt = 'O grupo na fogueira'; gv.replaceWith(img); };
-  document.querySelectorAll('#conteudo [data-item]').forEach(el => el.onclick = () => abrirItemInv(el.dataset.item));
+  document.querySelectorAll('#conteudo [data-item]').forEach(el => el.onclick = () => {
+    if (el.dataset.dono) abrirItemGM(el.dataset.dono, el.dataset.item);
+    else abrirItemInv(el.dataset.item);
+  });
   document.querySelectorAll('#conteudo [data-ver]').forEach(el => el.onclick = () => { vendoPersonagem = el.dataset.ver; render(); });
   document.querySelectorAll('#conteudo [data-shop]').forEach(el => el.onclick = () => abrirItemLoja(el.dataset.shop, el.dataset.entry));
   const bg = $('btnDarGold'); if (bg) bg.onclick = abrirDarGold;
@@ -801,14 +841,19 @@ function telaMestre(){
     : '<p class="muted">Nenhum pedido esperando. Silêncio na vila.</p>';
   h += '</div></div>';
 
-  /* --- vila --- */
-  h += `<div class="card"><p class="secao-t">A Vila</p>
-    <label>Clima da vila</label>
+  /* --- vila / mundo --- */
+  h += `<div class="card"><p class="secao-t">🌍 Mundo — local e clima</p>
+    <label>Local atual do grupo</label>
+    <select id="gmLocSel">${locaisConhecidos().map(L => `<option value="${esc(L)}" ${localAtual() === L ? 'selected' : ''}>${esc(L)}</option>`).join('')}</select>
+    <label>Ou criar um local novo (a viagem leva o grupo pra lá)</label>
+    <input id="gmLocNovo" placeholder="Ex.: Porto de Tamu-ra">
+    <label>Clima do local</label>
     <select id="gmPhase">${Object.keys(PHASES).map(k => `<option value="${k}" ${DB.state.phase === k ? 'selected' : ''}>${k === 'calma' ? 'Calma (×1)' : k === 'tensa' ? 'Tensa (×1,25)' : 'Guerra (×1,5 — itens marcados somem)'}</option>`).join('')}</select>
-    <label>Loja liberada pros jogadores</label>
+    <label>Loja liberada pros jogadores (só as do local atual)</label>
     <select id="gmShopSel"><option value="">— nenhuma (mercado fechado) —</option>
-      ${shops.map(([id, s]) => `<option value="${id}" ${DB.state.activeShop === id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>
+      ${shops.filter(([, s]) => localDe(s) === localAtual()).map(([id, s]) => `<option value="${id}" ${DB.state.activeShop === id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>
     <button onclick="gmSalvarVila()">Aplicar</button>
+    <p class="muted">Trocar de local fecha o mercado aberto (ele é de outro lugar) — as lojas de outros locais ficam guardadas, nunca excluídas.</p>
     <p class="secao-t" style="margin-top:16px">Atitude dos vendedores</p>
     <p class="muted">Uma atitude por vendedor, valendo pra todo mundo (sem essa de mandar outra pessoa comprar). Vermelho encarece até +20%; verde barateia até −20%.</p>
     ${shops.map(([id, s]) => `<div class="kv"><span>${esc(s.vendor)}</span>
@@ -826,14 +871,18 @@ function telaMestre(){
   h += '</div>'; /* fim gmgrid 1 */
 
   /* --- lojas --- */
-  h += `<div class="card" style="margin-top:14px"><p class="secao-t">Lojas — montar a partir do catálogo</p>`;
-  h += shops.map(([sid, s]) => {
+  h += `<div class="card" style="margin-top:14px"><p class="secao-t">Lojas — montar a partir do catálogo</p>
+    <p class="muted">Agrupadas por local: clique num local pra abrir ou recolher as lojas dele. Lojas de outros locais ficam guardadas — nada se exclui quando o grupo viaja.</p>`;
+  const porLocal = {};
+  shops.forEach(([sid, s]) => { const L = localDe(s); (porLocal[L] = porLocal[L] || []).push([sid, s]); });
+  const blocoLoja = ([sid, s]) => {
     const entries = Object.entries(s.items || {});
     const fora = Object.keys(DB.catalog).filter(id => !(s.items || {})[id]);
     return `<div style="border:1px solid #33261a; border-radius:7px; padding:10px; margin-bottom:12px;">
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <span style="flex:2; min-width:150px;"><label>Nome da loja</label><input id="shop-name-${sid}" value="${esc(s.name)}"></span>
         <span style="flex:1; min-width:120px;"><label>Vendedor</label><input id="shop-vendor-${sid}" value="${esc(s.vendor)}"></span>
+        <span style="flex:1; min-width:150px;"><label>Local</label><select id="shop-local-${sid}">${locaisConhecidos().map(L => `<option value="${esc(L)}" ${localDe(s) === L ? 'selected' : ''}>${esc(L)}</option>`).join('')}</select></span>
       </div>
       <label>Fala do vendedor</label><input id="shop-quote-${sid}" value="${esc(s.quote || '')}">
       <div style="display:flex; gap:8px; margin-bottom:10px;">
@@ -853,7 +902,11 @@ function telaMestre(){
         <select id="add-${sid}" style="flex:1;">${fora.map(id => `<option value="${id}">${esc(DB.catalog[id].icon || '')} ${esc(DB.catalog[id].name)}</option>`).join('')}</select>
         <button onclick="gmAdicionarItemLoja('${sid}')" ${fora.length ? '' : 'disabled'}>Adicionar do catálogo</button>
       </div></div>`;
-  }).join('');
+  };
+  const ordemLocais = [localAtual(), ...locaisConhecidos().filter(l => l !== localAtual())];
+  h += ordemLocais.filter(L => porLocal[L]).map(L => `<details ${L === localAtual() ? 'open' : ''} style="margin-bottom:10px;">
+    <summary style="cursor:pointer; font-family:Georgia,serif; color:var(--gold); padding:6px 2px;">📍 ${esc(L)} (${porLocal[L].length} loja${porLocal[L].length > 1 ? 's' : ''})${L === localAtual() ? ' — vocês estão aqui' : ''}</summary>
+    <div style="margin-top:8px;">${porLocal[L].map(blocoLoja).join('')}</div></details>`).join('');
   h += `<div style="border-top:1px dashed #4a3820; padding-top:10px;">
     <p class="secao-t">Criar loja nova</p>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -983,14 +1036,20 @@ function gmEncerrarSessao(){
   }).then(() => toast(label + ' encerrada. O relatório dela está pronto pra exportar.'));
 }
 function gmSalvarVila(){
-  const before = {phase:DB.state.phase || 'calma', activeShop:DB.state.activeShop || null};
-  const after = {phase:$('gmPhase').value, activeShop:$('gmShopSel').value || null, sessionId:DB.state.sessionId || null};
-  if (before.phase === after.phase && before.activeShop === after.activeShop){ toast('Nada mudou.'); return; }
+  const before = {phase:DB.state.phase || 'calma', activeShop:DB.state.activeShop || null, location:localAtual(), locations:locaisConhecidos()};
+  const novoLocal = $('gmLocNovo').value.trim();
+  const location = novoLocal || $('gmLocSel').value || LOCAL_PADRAO;
+  const locations = locaisConhecidos();
+  if (!locations.includes(location)) locations.push(location);
+  const mudouLocal = location !== before.location;
+  const activeShop = mudouLocal ? null : ($('gmShopSel').value || null);
+  const after = {phase:$('gmPhase').value, activeShop, sessionId:DB.state.sessionId || null, location, locations};
+  if (before.phase === after.phase && before.activeShop === after.activeShop && before.location === after.location){ toast('Nada mudou.'); return; }
   if (document.activeElement) document.activeElement.blur();
   db.ref('state').set(after).then(() => {
-    pushLog('edicao', 'mestre', `Vila: clima ${before.phase} → ${after.phase}; loja liberada: ${before.activeShop ? (DB.shops[before.activeShop] || {}).name || before.activeShop : 'nenhuma'} → ${after.activeShop ? (DB.shops[after.activeShop] || {}).name || after.activeShop : 'nenhuma'}.`,
+    pushLog('edicao', 'mestre', `Mundo: local ${before.location} → ${after.location}; clima ${before.phase} → ${after.phase}; loja liberada: ${before.activeShop ? (DB.shops[before.activeShop] || {}).name || before.activeShop : 'nenhuma'} → ${after.activeShop ? (DB.shops[after.activeShop] || {}).name || after.activeShop : 'nenhuma'}.`,
       {kind:'global', before});
-    toast('Vila atualizada.');
+    toast(mudouLocal ? `Grupo agora está em ${location}.` : 'Mundo atualizado.');
   });
 }
 function gmSalvarAtitude(shopId){
@@ -1017,7 +1076,8 @@ function gmSalvarMetaLoja(shopId){
   const upd = {
     name: $('shop-name-' + shopId).value.trim(),
     vendor: $('shop-vendor-' + shopId).value.trim(),
-    quote: $('shop-quote-' + shopId).value.trim()
+    quote: $('shop-quote-' + shopId).value.trim(),
+    local: $('shop-local-' + shopId).value
   };
   if (!upd.name){ toast('A loja precisa de um nome.'); return; }
   db.ref('shops/' + shopId).update(upd).then(() => {
@@ -1072,7 +1132,7 @@ function gmCriarLoja(){
   let base = id, n = 2;
   while (DB.shops[id]){ id = base + '-' + n; n++; }
   const loja = {name, vendor:$('ns-vendor').value.trim() || 'Vendedor', quote:$('ns-quote').value.trim(),
-    attitude:Math.max(0, Math.min(100, Math.floor(+$('ns-att').value || 50))), items:{}};
+    attitude:Math.max(0, Math.min(100, Math.floor(+$('ns-att').value || 50))), items:{}, local:localAtual()};
   db.ref('shops/' + id).set(loja).then(() => {
     pushLog('edicao', 'mestre', `Loja nova criada: ${name} (${loja.vendor}).`, null);
     toast('Loja criada! Monte os itens dela pelo catálogo.');
@@ -1106,6 +1166,66 @@ function gmInvAdicionar(pid){
     toast('Item adicionado!');
   });
 }
+/* ---------- diálogo de item na aba Inventários do Mestre ---------- */
+let gmDlgDono = null, gmDlgItem = null;
+function abrirItemGM(dono, itemId){
+  const cat = DB.catalog[itemId]; const p = DB.players[dono];
+  if (!cat || !p) return;
+  const tenho = (p.inv || {})[itemId] || 0;
+  if (tenho <= 0) return;
+  gmDlgDono = dono; gmDlgItem = itemId;
+  $('gmTitle').innerHTML = iconeMini(itemId, cat) + esc(cat.name);
+  $('gmInfo').innerHTML = `
+    <div class="kv"><span>Dona</span><b>${esc(nomeDe(dono))}</b></div>
+    <div class="kv"><span>Ela tem</span><b>${tenho}</b></div>
+    <div class="kv"><span>Preço de catálogo</span><b>${fmtT(cat.price)}</b></div>
+    <p class="muted">${esc(cat.desc || '')}</p>`;
+  $('gmQty').value = tenho; $('gmQty').max = '';
+  $('gmTo').innerHTML = CHARACTERS.filter(c => c.id !== dono).map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  $('dlgGm').showModal();
+}
+function gmItemDefinir(){
+  const p = DB.players[gmDlgDono]; if (!p) return;
+  const antes = (p.inv || {})[gmDlgItem] || 0;
+  const q = Math.max(0, Math.floor(+$('gmQty').value || 0));
+  if (q === antes){ toast('Nada mudou.'); return; }
+  const inv = Object.assign({}, p.inv || {});
+  if (q <= 0) delete inv[gmDlgItem]; else inv[gmDlgItem] = q;
+  db.ref('players/' + gmDlgDono + '/inv').set(inv).then(() => {
+    const cat = DB.catalog[gmDlgItem] || {name:gmDlgItem};
+    pushLog('edicao', 'mestre', `Inventário de ${nomeDe(gmDlgDono)}: ${cat.name} ${antes} → ${q} (pela aba Inventários).`,
+      {kind:'inv_qtd', player:gmDlgDono, itemId:gmDlgItem, before:antes});
+    fechar('dlgGm'); toast('Quantidade ajustada.');
+  });
+}
+function gmItemRemover(){
+  $('gmQty').value = 0;
+  gmItemDefinir();
+}
+function gmItemTransferir(){
+  const p = DB.players[gmDlgDono]; const to = $('gmTo').value; const alvo = DB.players[to];
+  if (!p || !alvo) return;
+  const tenho = (p.inv || {})[gmDlgItem] || 0;
+  let qty = Math.floor(+$('gmQty').value || 0);
+  if (qty <= 0 || qty > tenho){ toast('Quantidade inválida.'); return; }
+  const invFrom = Object.assign({}, p.inv || {});
+  invFrom[gmDlgItem] = tenho - qty; if (invFrom[gmDlgItem] <= 0) delete invFrom[gmDlgItem];
+  const invTo = Object.assign({}, alvo.inv || {});
+  invTo[gmDlgItem] = (invTo[gmDlgItem] || 0) + qty;
+  const upd = {};
+  upd['players/' + gmDlgDono + '/inv'] = invFrom;
+  upd['players/' + to + '/inv'] = invTo;
+  db.ref().update(upd).then(() => {
+    const cat = DB.catalog[gmDlgItem] || {name:gmDlgItem};
+    pushLog('transferencia', 'mestre', `O Mestre moveu ${qty}× ${cat.name} de ${nomeDe(gmDlgDono)} pra ${nomeDe(to)}.`,
+      {kind:'transf_item', from:gmDlgDono, to, itemId:gmDlgItem, qty});
+    fechar('dlgGm'); toast('Item transferido!');
+  });
+}
+$('gmDefinir').onclick = gmItemDefinir;
+$('gmRemover').onclick = gmItemRemover;
+$('gmTransferir').onclick = gmItemTransferir;
+
 function gmSalvarCatalogo(){
   const id = slugify($('nc-id').value);
   const name = $('nc-name').value.trim();
@@ -1176,6 +1296,8 @@ function gmDesfazer(logId){
   } else if (u.kind === 'global'){
     upd['state/phase'] = u.before.phase;
     upd['state/activeShop'] = u.before.activeShop;
+    if (u.before.location !== undefined) upd['state/location'] = u.before.location;
+    if (u.before.locations !== undefined) upd['state/locations'] = u.before.locations;
   } else if (u.kind === 'restaurar_item_loja'){
     upd['shops/' + u.shopId + '/items/' + u.itemId] = u.entry;
   } else if (u.kind === 'inv_qtd'){
