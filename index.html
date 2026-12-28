@@ -68,7 +68,7 @@
   .layout{display:flex; gap:14px; align-items:flex-start;}
   .charpanel{width:230px; flex:none; text-align:center;}
   .charpanel .moldura{position:relative; border:1px solid var(--gold-dim); border-radius:8px; overflow:hidden; background:radial-gradient(ellipse at 50% 20%, #2b1620, #0b0609 75%); min-height:280px; display:flex; align-items:flex-end; justify-content:center;}
-  .charpanel .moldura img,.charpanel .moldura video{width:100%; height:100%; object-fit:cover; display:block;}
+  .charpanel .moldura img,.charpanel .moldura video{width:100%; height:100%; object-fit:contain; display:block;}
   .charpanel .moldura video{position:absolute; inset:0;}
   .charpanel h3{margin:9px 0 1px; font-size:20px; color:var(--gold-pale); letter-spacing:1px;}
   .charpanel .cls{font-size:11px; color:var(--paper-dim);}
@@ -456,11 +456,14 @@ function render(){
 }
 
 function midiaPersonagem(c, altura){
-  /* vídeo em loop por cima; se falhar, a imagem parada aparece (sem animação CSS, como o Diego pediu) */
-  return `<div class="moldura" style="min-height:${altura || 280}px">
-    <img src="${esc(c.img)}" alt="${esc(c.name)}" onerror="this.style.display='none'">
-    ${c.video ? `<video src="${esc(c.video)}" autoplay muted loop playsinline onerror="this.remove()"></video>` : ''}
-  </div>`;
+  /* SÓ o vídeo quando ele existe (correção pedida pelo Diego em 2026-12-28: vídeo + imagem
+     parada juntos duplicavam a personagem — ex.: a orelha da Elisya dobrada). A imagem
+     parada vira fallback SOMENTE se o vídeo falhar ao carregar. Sem animação CSS. */
+  const alt = esc(c.name);
+  const media = c.video
+    ? `<video src="${esc(c.video)}" autoplay muted loop playsinline onerror="var i=document.createElement('img');i.src='${esc(c.img)}';i.alt='${alt}';this.replaceWith(i)"></video>`
+    : `<img src="${esc(c.img)}" alt="${alt}" onerror="this.style.display='none'">`;
+  return `<div class="moldura" style="min-height:${altura || 280}px">${media}</div>`;
 }
 function painelPersonagem(id){
   const c = charById(id), p = DB.players[id] || {gold:0};
