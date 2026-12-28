@@ -573,9 +573,29 @@ function telaInventarioMestre(){
     <div class="card">
       <p class="secao-t">Inventário de ${esc(nomeDe(vendoPersonagem))}</p>
       ${gradeInventario(p.inv, true, vendoPersonagem)}
-      <p class="muted" style="margin-top:12px">Você é o Mestre: toque num item pra ajustar a quantidade, remover ou transferir pra outra personagem. Adicionar item novo e ajustar o saldo dela ficam no Painel do Mestre.</p>
+      <p class="muted" style="margin-top:12px">Você é o Mestre: toque num item pra ajustar a quantidade, remover ou transferir pra outra personagem. Ajustar o saldo dela fica no Painel do Mestre (Saldos).</p>
+      <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+        <select id="gmTabAdd" style="flex:1; min-width:180px;">${Object.entries(DB.catalog).sort((a, b) => a[1].name.localeCompare(b[1].name)).map(([id, cc]) => `<option value="${id}">${esc(cc.icon || '')} ${esc(cc.name)}</option>`).join('')}</select>
+        <input type="number" id="gmTabAddQtd" value="1" min="1" style="width:70px;">
+        <button onclick="gmTabAdicionar()">Adicionar item</button>
+      </div>
     </div>
   </div></div>`;
+}
+function gmTabAdicionar(){
+  const pid = vendoPersonagem;
+  const itemId = $('gmTabAdd').value;
+  const qty = Math.max(1, Math.floor(+$('gmTabAddQtd').value || 1));
+  const p = DB.players[pid]; if (!p || !itemId) return;
+  const antes = (p.inv || {})[itemId] || 0;
+  const inv = Object.assign({}, p.inv || {});
+  inv[itemId] = antes + qty;
+  db.ref('players/' + pid + '/inv').set(inv).then(() => {
+    const cat = DB.catalog[itemId] || {name:itemId};
+    pushLog('edicao', 'mestre', `O Mestre adicionou ${qty}× ${cat.name} ao inventário de ${nomeDe(pid)} (aba Inventários).`,
+      {kind:'inv_qtd', player:pid, itemId, before:antes});
+    toast('Item adicionado!');
+  });
 }
 
 /* ---------- Personagens (somente leitura) ---------- */
@@ -872,14 +892,15 @@ function telaMestre(){
 
   /* --- lojas --- */
   h += `<div class="card" style="margin-top:14px"><p class="secao-t">Lojas — montar a partir do catálogo</p>
-    <p class="muted">Agrupadas por local: clique num local pra abrir ou recolher as lojas dele. Lojas de outros locais ficam guardadas — nada se exclui quando o grupo viaja.</p>`;
+    <p class="muted">Agrupadas por local; cada loja abre e recolhe sozinha, na setinha dela (a liberada já vem aberta). Lojas de outros locais ficam guardadas — nada se exclui quando o grupo viaja.</p>`;
   const porLocal = {};
   shops.forEach(([sid, s]) => { const L = localDe(s); (porLocal[L] = porLocal[L] || []).push([sid, s]); });
   const blocoLoja = ([sid, s]) => {
     const entries = Object.entries(s.items || {});
     const fora = Object.keys(DB.catalog).filter(id => !(s.items || {})[id]);
-    return `<div style="border:1px solid #33261a; border-radius:7px; padding:10px; margin-bottom:12px;">
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    return `<details ${sid === DB.state.activeShop ? 'open' : ''} style="border:1px solid #33261a; border-radius:7px; padding:10px; margin-bottom:12px;">
+      <summary style="cursor:pointer; font-family:Georgia,serif; color:var(--gold);">${esc(s.name)} <span class="muted">— ${esc(s.vendor)} · ${entries.length} itens${DB.state.activeShop === sid ? ' · 🟢 liberada' : ''}</span></summary>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
         <span style="flex:2; min-width:150px;"><label>Nome da loja</label><input id="shop-name-${sid}" value="${esc(s.name)}"></span>
         <span style="flex:1; min-width:120px;"><label>Vendedor</label><input id="shop-vendor-${sid}" value="${esc(s.vendor)}"></span>
         <span style="flex:1; min-width:150px;"><label>Local</label><select id="shop-local-${sid}">${locaisConhecidos().map(L => `<option value="${esc(L)}" ${localDe(s) === L ? 'selected' : ''}>${esc(L)}</option>`).join('')}</select></span>
@@ -901,12 +922,10 @@ function telaMestre(){
       <div style="display:flex; gap:8px; margin-top:8px;">
         <select id="add-${sid}" style="flex:1;">${fora.map(id => `<option value="${id}">${esc(DB.catalog[id].icon || '')} ${esc(DB.catalog[id].name)}</option>`).join('')}</select>
         <button onclick="gmAdicionarItemLoja('${sid}')" ${fora.length ? '' : 'disabled'}>Adicionar do catálogo</button>
-      </div></div>`;
+      </div></details>`;
   };
   const ordemLocais = [localAtual(), ...locaisConhecidos().filter(l => l !== localAtual())];
-  h += ordemLocais.filter(L => porLocal[L]).map(L => `<details ${L === localAtual() ? 'open' : ''} style="margin-bottom:10px;">
-    <summary style="cursor:pointer; font-family:Georgia,serif; color:var(--gold); padding:6px 2px;">📍 ${esc(L)} (${porLocal[L].length} loja${porLocal[L].length > 1 ? 's' : ''})${L === localAtual() ? ' — vocês estão aqui' : ''}</summary>
-    <div style="margin-top:8px;">${porLocal[L].map(blocoLoja).join('')}</div></details>`).join('');
+  h += ordemLocais.filter(L => porLocal[L]).map(L => `<p class="secao-t" style="margin-top:16px;">📍 ${esc(L)}${L === localAtual() ? ' — vocês estão aqui' : ''}</p>${porLocal[L].map(blocoLoja).join('')}`).join('');
   h += `<div style="border-top:1px dashed #4a3820; padding-top:10px;">
     <p class="secao-t">Criar loja nova</p>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -918,29 +937,8 @@ function telaMestre(){
     <button onclick="gmCriarLoja()">Criar loja (vazia — monte pelo catálogo)</button></div>`;
   h += '</div>';
 
-  /* --- inventários das personagens (ver e mexer) --- */
+  /* --- catálogo ordenado (usado no catálogo central) --- */
   const catOrd = Object.entries(DB.catalog).sort((a, b) => a[1].name.localeCompare(b[1].name));
-  h += `<div class="card" style="margin-top:14px"><p class="secao-t">Inventários das personagens</p>
-    <p class="muted">Veja e mexa em tudo que elas carregam: ajuste a quantidade e salve (0 tira o item) ou adicione itens do catálogo. Toda mexida fica registrada no log e pode ser desfeita.</p>`;
-  h += CHARACTERS.map(c => {
-    const p = DB.players[c.id]; if (!p) return '';
-    const inv = p.inv || {};
-    const ids = Object.keys(inv).sort((a, b) => ((DB.catalog[a] || {}).name || a).localeCompare((DB.catalog[b] || {}).name || b));
-    const total = Object.values(inv).reduce((a, b) => a + b, 0);
-    let s = `<div style="border:1px solid #33261a; border-radius:7px; padding:10px; margin-bottom:12px;">
-      <p style="margin:0 0 8px;"><b>${esc(c.name)}</b> <span class="muted">· ${fmtT(p.gold)} · ${total} itens</span></p><div class="lista">`;
-    s += ids.length ? ids.map(iid => { const cat = DB.catalog[iid] || {name:iid, icon:'❔'}; return `<div class="linha">
-      <span style="min-width:140px;">${iconeMini(iid, cat)}${esc(cat.name)}</span>
-      <span>qtd <input type="number" id="invq-${c.id}-${iid}" min="0" value="${inv[iid]}" style="width:70px; margin:0 6px;">
-      <button class="ghost" onclick="gmInvSalvar('${c.id}','${iid}')">Salvar</button></span></div>`; }).join('')
-      : '<p class="muted">Inventário vazio.</p>';
-    s += `</div><div style="display:flex; gap:8px; margin-top:8px;">
-      <select id="invadd-${c.id}" style="flex:1;">${catOrd.map(([id, cc]) => `<option value="${id}">${esc(cc.icon || '')} ${esc(cc.name)}</option>`).join('')}</select>
-      <input type="number" id="invaddq-${c.id}" value="1" min="1" style="width:70px;">
-      <button onclick="gmInvAdicionar('${c.id}')">Adicionar</button></div></div>`;
-    return s;
-  }).join('');
-  h += '</div>';
 
   /* --- catálogo --- */
   const catEntries = catOrd;
