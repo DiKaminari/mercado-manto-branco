@@ -526,7 +526,7 @@ function telaInventario(id, leitura){
       ${gradeInventario(p.inv, !leitura)}
       ${leitura ? '' : `<div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
         <button id="btnDarGold">${COIN_IMG}Dar tibares</button>
-        <span class="muted" style="align-self:center">Toque num item pra vender ou enviar pra alguém. Venda paga ${Math.round(SELL_RATE * 100)}% do preço de catálogo, direto na sua bolsa.</span>
+        <span class="muted" style="align-self:center">Toque num item pra vender ou enviar pra alguém. Venda paga ${Math.round(SELL_RATE * 100)}% do preço de catálogo e só acontece com uma loja aberta — o item entra no estoque dela.</span>
       </div>`}
     </div>
     ${(!leitura && meusPedidos.length) ? `<div class="card" style="margin-top:14px">
@@ -622,6 +622,9 @@ function abrirItemInv(itemId){
     <p class="muted">${esc(cat.desc || '')}</p>`;
   $('diQty').value = 1; $('diQty').max = tenho;
   $('diTo').innerHTML = outrasPersonagens().map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  const lojaAberta = !!(DB.state.activeShop && DB.shops[DB.state.activeShop]);
+  $('diSell').disabled = !lojaAberta;
+  $('diSell').textContent = lojaAberta ? 'Vender' : 'Vender (sem loja aberta)';
   $('dlgInv').showModal();
 }
 function venderItem(){
@@ -632,10 +635,11 @@ function venderItem(){
   const unit = precoVenda(itemId), total = round1(unit * qty);
   const inv = Object.assign({}, p.inv || {});
   inv[itemId] = tenho - qty; if (inv[itemId] <= 0) delete inv[itemId];
-  /* o item vendido NÃO some do mundo: entra no estoque da loja aberta
-     (sem loja aberta, vai pro Armazém do Baltar, o comprador padrão da vila) */
-  const destinoId = (DB.state.activeShop && DB.shops[DB.state.activeShop]) ? DB.state.activeShop : 'baltar';
-  const lojaDest = DB.shops[destinoId];
+  /* venda SÓ com loja aberta (regra do Diego, 2026-12-28): o item vendido
+     entra no estoque da loja que está aberta */
+  const destinoId = DB.state.activeShop;
+  const lojaDest = destinoId ? DB.shops[destinoId] : null;
+  if (!lojaDest){ toast('Nenhuma loja aberta — venda só acontece com um mercado aberto.'); return; }
   const upd = {};
   upd['players/' + ME + '/inv'] = inv;
   upd['players/' + ME + '/gold'] = round1((+p.gold || 0) + total);
