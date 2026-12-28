@@ -139,7 +139,10 @@
       <h2>Quem está aí?</h2>
       <div class="charpick" id="charPick"></div>
       <label for="loginSenha">Senha</label>
-      <input type="password" id="loginSenha" autocomplete="current-password" placeholder="Sua senha">
+      <div style="display:flex; gap:6px; align-items:stretch;">
+        <input type="password" id="loginSenha" autocomplete="current-password" placeholder="Sua senha" style="flex:1; margin:0;">
+        <button type="button" class="ghost olhoBtn" data-alvo="loginSenha" title="Mostrar ou esconder a senha" style="padding:4px 12px; font-size:16px;">👁</button>
+      </div>
       <div class="erro" id="loginErro"></div>
       <button id="btnEntrar" style="width:100%">Entrar</button>
       <p class="muted" style="text-align:center">Escolha sua personagem e digite a senha que o Mestre te passou.</p>
@@ -203,7 +206,10 @@
   <h3>Minha conta</h3>
   <div id="contaInfo" class="lista" style="margin-bottom:10px"></div>
   <label>Nova senha</label>
-  <input type="password" id="novaSenha" autocomplete="new-password" placeholder="Mínimo 6 caracteres">
+  <div style="display:flex; gap:6px; align-items:stretch;">
+    <input type="password" id="novaSenha" autocomplete="new-password" placeholder="Mínimo 6 caracteres" style="flex:1; margin:0;">
+    <button type="button" class="ghost olhoBtn" data-alvo="novaSenha" title="Mostrar ou esconder a senha" style="padding:4px 12px; font-size:16px;">👁</button>
+  </div>
   <div class="erro" id="contaErro"></div>
   <div class="dlgbtns">
     <button class="ghost" onclick="fechar('dlgConta')">Fechar</button>
@@ -221,6 +227,7 @@
 const SELL_RATE = 0.5;               // venda paga 50% do preço-base do catálogo
 const EMAIL_DOMAIN = 'mercado-manto-branco.app'; // login: <personagem>@dominio
 const GRID_MIN_SLOTS = 24;           // slots mínimos desenhados na grade
+const GRID_BUFFER = 12;              // quadradinhos livres garantidos além dos itens (a grade cresce sozinha)
 
 const firebaseConfig = {
   apiKey: "AIzaSyDcO2pX5wVcLO5DdZ7kAn844pXj_ZsBiGY",
@@ -498,7 +505,7 @@ function gradeInventario(inv, clicavel){
       ${iconeHTML(id, cat)}<span class="nm">${esc(cat.name)}</span>
       ${inv[id] > 1 ? `<span class="qtd">×${inv[id]}</span>` : ''}</div>`;
   });
-  const vazios = Math.max(0, GRID_MIN_SLOTS - itens.length);
+  const vazios = Math.max(GRID_MIN_SLOTS - itens.length, GRID_BUFFER);
   for (let i = 0; i < vazios; i++) html += '<div class="slot vazio"></div>';
   return html + '</div>';
 }
@@ -554,7 +561,7 @@ function telaMercado(){
       ${e.stock != null ? `<span class="stk">restam ${e.stock}</span>` : ''}
       ${semEstoque ? '<span class="qtd" style="color:var(--bad)">esgotado</span>' : ''}</div>`;
   }).join('');
-  const vazios = Math.max(0, GRID_MIN_SLOTS - entries.length);
+  const vazios = Math.max(GRID_MIN_SLOTS - entries.length, GRID_BUFFER);
   for (let i = 0; i < vazios; i++) slots += '<div class="slot vazio"></div>';
   const minha = IS_GM ? '' : painelPersonagem(ME);
   return `<div class="layout">${minha}<div class="conteudo"><div class="card">
@@ -721,6 +728,12 @@ function trocarSenha(){
 
 /* ---------- ligações fixas ---------- */
 $('btnEntrar').onclick = entrar;
+document.querySelectorAll('.olhoBtn').forEach(b => b.onclick = () => {
+  const i = $(b.dataset.alvo); if (!i) return;
+  i.type = i.type === 'password' ? 'text' : 'password';
+  b.textContent = i.type === 'password' ? '👁' : '🙈';
+  i.focus();
+});
 $('loginSenha').addEventListener('keydown', e => { if (e.key === 'Enter') entrar(); });
 $('diSell').onclick = venderItem;
 $('diSend').onclick = enviarItem;
