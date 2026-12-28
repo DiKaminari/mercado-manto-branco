@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mercado do Manto Branco</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<style>
+  :root{
+    --gold:#c9a227; --gold-dim:#8a6d3b; --gold-pale:#e8d9a0;
+    --wine:#5e1220; --wine-dark:#2a060d; --ink:#0a0608;
+    --paper:#e8dcc0; --paper-dim:#b8a888; --panel:#171014; --panel2:#1f1518;
+    --ok:#9db37a; --bad:#e0684e;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:Verdana,Geneva,sans-serif; color:var(--paper); min-height:100vh;
+    background:
+      radial-gradient(ellipse at 50% -10%, rgba(94,18,32,.55), transparent 60%),
+      radial-gradient(ellipse at 50% 115%, rgba(94,18,32,.35), transparent 55%),
+      linear-gradient(170deg,#050308 0%,#140a0e 45%,#0a0508 100%);
+    background-attachment:fixed;
+  }
+  h1,h2,h3,.serif{font-family:Georgia,'Times New Roman',serif;}
+  header.topo{
+    text-align:center; padding:18px 10px 10px; border-bottom:1px solid var(--gold-dim);
+    background:linear-gradient(180deg, rgba(94,18,32,.35), transparent);
+  }
+  header.topo .brasao{font-size:26px; color:var(--gold);}
+  header.topo h1{margin:2px 0 0; font-size:clamp(19px,4.5vw,30px); letter-spacing:3px; color:var(--gold-pale); text-transform:uppercase;}
+  header.topo .sub{font-size:11px; color:var(--paper-dim); letter-spacing:2px; margin-top:3px;}
+  #climaBar{text-align:center; font-family:Georgia,serif; font-style:italic; font-size:13px; color:var(--gold-pale); padding:7px 10px; border-bottom:1px dashed #4a3820;}
+  #climaBar.guerra{color:#ff9a86;}
+  main{max-width:1080px; margin:0 auto; padding:14px 12px 40px;}
+  .card{background:linear-gradient(165deg,var(--panel2),var(--panel)); border:1px solid var(--gold-dim); border-radius:8px; padding:14px; box-shadow:inset 0 0 40px rgba(0,0,0,.55), 0 2px 10px rgba(0,0,0,.5);}
+  button{
+    font-family:Verdana,sans-serif; font-size:13px; cursor:pointer; color:#171008;
+    background:linear-gradient(180deg,#e3c964,var(--gold)); border:1px solid #6d5518; border-radius:5px; padding:7px 14px; font-weight:bold;
+  }
+  button:hover{filter:brightness(1.1);}
+  button.ghost{background:transparent; color:var(--gold-pale); border:1px solid var(--gold-dim); font-weight:normal;}
+  button.wine{background:linear-gradient(180deg,#8c1d30,var(--wine)); color:#f3e3c2; border-color:#3d0a14;}
+  button.danger{background:transparent; color:var(--bad); border:1px solid var(--bad); font-weight:normal;}
+  button:disabled{opacity:.45; cursor:not-allowed;}
+  input,select,textarea{
+    font-family:Verdana,sans-serif; font-size:14px; color:var(--paper); width:100%;
+    background:#0d090c; border:1px solid var(--gold-dim); border-radius:5px; padding:8px; margin:3px 0 10px;
+  }
+  label{font-size:11px; letter-spacing:1px; color:var(--paper-dim); text-transform:uppercase;}
+  /* ---------- login ---------- */
+  #loginBox{max-width:430px; margin:34px auto;}
+  #loginBox h2{text-align:center; color:var(--gold-pale); letter-spacing:2px; margin-top:0;}
+  .charpick{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:8px 0 12px;}
+  .charpick button{background:#12090d; color:var(--paper); border:1px solid var(--gold-dim); font-family:Georgia,serif; font-size:15px; padding:12px 6px; font-weight:normal;}
+  .charpick button.sel{background:linear-gradient(180deg,#8c1d30,var(--wine)); border-color:var(--gold); color:#fff2d0;}
+  .charpick button small{display:block; font-family:Verdana,sans-serif; font-size:10px; color:var(--paper-dim); margin-top:3px;}
+  .erro{color:var(--bad); font-size:13px; min-height:18px; text-align:center;}
+  /* ---------- abas ---------- */
+  nav.abas{display:flex; flex-wrap:wrap; gap:6px; margin:0 0 14px;}
+  nav.abas button{background:#12090d; color:var(--paper); border:1px solid var(--gold-dim); font-family:Georgia,serif; font-size:14px; padding:9px 13px; font-weight:normal;}
+  nav.abas button.ativa{background:linear-gradient(180deg,#8c1d30,var(--wine)); border-color:var(--gold); color:#fff2d0;}
+  nav.abas .spacer{flex:1;}
+  nav.abas button.conta{background:transparent; border-color:#4a3820; color:var(--paper-dim); font-family:Verdana,sans-serif; font-size:12px;}
+  /* ---------- layout personagem + grade ---------- */
+  .layout{display:flex; gap:14px; align-items:flex-start;}
+  .charpanel{width:230px; flex:none; text-align:center;}
+  .charpanel .moldura{position:relative; border:1px solid var(--gold-dim); border-radius:8px; overflow:hidden; background:radial-gradient(ellipse at 50% 20%, #2b1620, #0b0609 75%); min-height:280px; display:flex; align-items:flex-end; justify-content:center;}
+  .charpanel .moldura img,.charpanel .moldura video{width:100%; height:100%; object-fit:cover; display:block;}
+  .charpanel .moldura video{position:absolute; inset:0;}
+  .charpanel h3{margin:9px 0 1px; font-size:20px; color:var(--gold-pale); letter-spacing:1px;}
+  .charpanel .cls{font-size:11px; color:var(--paper-dim);}
+  .bolsa{margin-top:9px; background:linear-gradient(180deg,#241a10,#171008); border:1px solid var(--gold-dim); border-radius:6px; padding:7px; font-size:15px; color:var(--gold-pale); font-family:Georgia,serif;}
+  .conteudo{flex:1; min-width:0;}
+  .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(74px,1fr)); gap:7px;}
+  .slot{
+    position:relative; aspect-ratio:1; border:1px solid var(--gold-dim); border-radius:6px; cursor:pointer;
+    background:linear-gradient(160deg,#241318,#100a0c); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:3px; text-align:center;
+  }
+  .slot:hover{border-color:var(--gold); box-shadow:0 0 8px rgba(201,162,39,.35);}
+  .slot.vazio{cursor:default; background:#0b0709; border-color:#33261a;}
+  .slot.vazio:hover{box-shadow:none; border-color:#33261a;}
+  .slot .ic{font-size:27px; line-height:1.1;}
+  .slot .nm{font-size:9px; color:var(--paper-dim); margin-top:2px; max-height:22px; overflow:hidden;}
+  .slot .qtd{position:absolute; right:4px; bottom:2px; font-size:11px; color:var(--gold-pale); font-weight:bold; text-shadow:0 1px 2px #000;}
+  .slot .pr{position:absolute; left:4px; bottom:2px; font-size:10px; color:var(--gold-pale);}
+  .slot .stk{position:absolute; right:4px; top:2px; font-size:9px; color:var(--paper-dim);}
+  .secao-t{font-family:Georgia,serif; letter-spacing:1px; color:var(--gold-pale); font-size:15px; margin:0 0 9px; text-transform:uppercase;}
+  .fala{font-family:Georgia,serif; font-style:italic; color:var(--paper-dim); font-size:14px; margin:4px 0 10px;}
+  .atitude{height:9px; background:#0d090c; border:1px solid var(--gold-dim); border-radius:5px; overflow:hidden; margin:4px 0 12px;}
+  .atitude>div{height:100%; background:linear-gradient(90deg,#8c1d30,var(--gold));}
+  .lista{font-size:13px;}
+  .lista .linha{display:flex; justify-content:space-between; gap:8px; align-items:center; padding:8px 4px; border-bottom:1px solid #33261a; flex-wrap:wrap;}
+  .tag{font-size:10px; padding:2px 7px; border-radius:8px; border:1px solid var(--gold-dim); color:var(--gold-pale);}
+  .tag.pendente{border-color:var(--gold); color:var(--gold);}
+  .tag.aprovado{border-color:var(--ok); color:var(--ok);}
+  .tag.negado,.tag.desfeita{border-color:var(--bad); color:var(--bad);}
+  .muted{color:var(--paper-dim); font-size:12px;}
+  .grupo-video{width:100%; border:1px solid var(--gold-dim); border-radius:8px; display:block; margin-bottom:12px;}
+  /* ---------- diálogos ---------- */
+  dialog{background:linear-gradient(165deg,#241a1e,#150e11); color:var(--paper); border:1px solid var(--gold); border-radius:9px; max-width:440px; width:calc(100% - 28px); padding:18px;}
+  dialog::backdrop{background:rgba(0,0,0,.75);}
+  dialog h3{margin-top:0; color:var(--gold-pale);}
+  .dlgbtns{display:flex; gap:8px; justify-content:flex-end; margin-top:8px; flex-wrap:wrap;}
+  .kv{display:flex; justify-content:space-between; font-size:13px; padding:3px 0; border-bottom:1px dashed #33261a;}
+  #toast{position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:#241a10; color:var(--gold-pale); border:1px solid var(--gold); padding:10px 18px; border-radius:7px; font-size:13px; opacity:0; pointer-events:none; transition:opacity .3s; z-index:50; max-width:90vw; text-align:center;}
+  .gmgrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:14px;}
+  .logbox{max-height:480px; overflow-y:auto; font-size:12px;}
+  .logbox .linha{padding:7px 4px; border-bottom:1px solid #33261a; display:flex; gap:8px; align-items:flex-start; justify-content:space-between;}
+  footer{text-align:center; color:#6b5b3e; font-size:11px; padding:16px;}
+  @media (max-width:720px){
+    .layout{flex-direction:column;}
+    .charpanel{width:100%; max-width:300px; margin:0 auto;}
+    .grid{grid-template-columns:repeat(auto-fill,minmax(64px,1fr));}
+  }
+</style>
+</head>
+<body>
+
+<header class="topo">
+  <div class="brasao">♜</div>
+  <h1>Mercado do Manto Branco</h1>
+  <div class="sub">VILA DO MANTO BRANCO</div>
+</header>
+<div id="climaBar" style="display:none"></div>
+
+<main>
+  <!-- ============ LOGIN ============ -->
+  <section id="telaLogin" style="display:none">
+    <div class="card" id="loginBox">
+      <h2>Quem está aí?</h2>
+      <div class="charpick" id="charPick"></div>
+      <label for="loginSenha">Senha</label>
+      <input type="password" id="loginSenha" autocomplete="current-password" placeholder="Sua senha">
+      <div class="erro" id="loginErro"></div>
+      <button id="btnEntrar" style="width:100%">Entrar</button>
+      <p class="muted" style="text-align:center">Escolha sua personagem e digite a senha que o Mestre te passou.</p>
+    </div>
+  </section>
+
+  <!-- ============ APP ============ -->
+  <section id="telaApp" style="display:none">
+    <nav class="abas" id="abas"></nav>
+    <div id="conteudo"></div>
+  </section>
+
+  <p class="muted" id="carregando" style="text-align:center">Abrindo as portas do mercado…</p>
+</main>
+<footer>Feito pra mesa da Revolução — quem paga, ouve.</footer>
+<div id="toast"></div>
+
+<!-- ============ DIÁLOGO: item do inventário ============ -->
+<dialog id="dlgInv">
+  <h3 id="diTitle">Item</h3>
+  <div id="diInfo"></div>
+  <label>Quantidade</label>
+  <input type="number" id="diQty" min="1" value="1">
+  <label>Enviar para</label>
+  <select id="diTo"></select>
+  <div class="dlgbtns">
+    <button class="ghost" onclick="fechar('dlgInv')">Fechar</button>
+    <button class="wine" id="diSell">Vender</button>
+    <button id="diSend">Enviar item</button>
+  </div>
+</dialog>
+
+<!-- ============ DIÁLOGO: dar tibares ============ -->
+<dialog id="dlgGold">
+  <h3>Dar tibares</h3>
+  <label>Para quem?</label>
+  <select id="dgTo"></select>
+  <label>Quantos tibares?</label>
+  <input type="number" id="dgAmt" min="0.1" step="0.1" value="10">
+  <div class="dlgbtns">
+    <button class="ghost" onclick="fechar('dlgGold')">Cancelar</button>
+    <button id="dgOk">Entregar</button>
+  </div>
+</dialog>
+
+<!-- ============ DIÁLOGO: item da loja ============ -->
+<dialog id="dlgShop">
+  <h3 id="dsTitle">Item</h3>
+  <div id="dsInfo"></div>
+  <label>Quantidade</label>
+  <input type="number" id="dsQty" min="1" value="1">
+  <div class="dlgbtns">
+    <button class="ghost" onclick="fechar('dlgShop')">Fechar</button>
+    <button id="dsBuy">Fazer pedido</button>
+  </div>
+  <p class="muted">O pedido vai pro Mestre aprovar. Nada debita até ele aprovar.</p>
+</dialog>
+
+<!-- ============ DIÁLOGO: conta ============ -->
+<dialog id="dlgConta">
+  <h3>Minha conta</h3>
+  <div id="contaInfo" class="lista" style="margin-bottom:10px"></div>
+  <label>Nova senha</label>
+  <input type="password" id="novaSenha" autocomplete="new-password" placeholder="Mínimo 6 caracteres">
+  <div class="erro" id="contaErro"></div>
+  <div class="dlgbtns">
+    <button class="ghost" onclick="fechar('dlgConta')">Fechar</button>
+    <button class="danger" id="btnSair">Sair da conta</button>
+    <button id="btnTrocarSenha">Trocar senha</button>
+  </div>
+</dialog>
+
+<script>
+'use strict';
+/* =====================================================================
+   MERCADO DO MANTO BRANCO — plataforma de inventário e mercado da mesa
+   Constantes fáceis de mudar ficam AQUI no topo.
+   ===================================================================== */
+const SELL_RATE = 0.5;               // venda paga 50% do preço-base do catálogo
+const EMAIL_DOMAIN = 'mercado-manto-branco.app'; // login: <personagem>@dominio
+const GRID_MIN_SLOTS = 24;           // slots mínimos desenhados na grade
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDcO2pX5wVcLO5DdZ7kAn844pXj_ZsBiGY",
+  authDomain: "mercado-manto-branco.firebaseapp.com",
+  databaseURL: "https://mercado-manto-branco-default-rtdb.firebaseio.com",
+  projectId: "mercado-manto-branco",
+  storageBucket: "mercado-manto-branco.firebasestorage.app",
+  messagingSenderId: "922842069753",
+  appId: "1:922842069753:web:a776ecde2326c4a908c028"
+};
+
+const PHASES = {
+  calma:  {mult:1,    label:'A vila está calma.'},
+  tensa:  {mult:1.25, label:'A vila está tensa. Preço de fuga subindo…'},
+  guerra: {mult:1.5,  label:'A vila está em guerra. Quem tem, vende caro. Quem não tem, corre.'}
+};
+
+/* Personagens: mídia e saldo inicial (a carga de itens vem depois, das fichas do Roll20) */
+const CHARACTERS = [
+  {id:'evelynn', name:'Evelynn', cls:'Qareen · Arcanista 7',  gold:352,  img:'personagens/evelynn-sem-fundo.png', video:'personagens/evelynn-loop-alpha.webm'},
+  {id:'viper',   name:'Viper',   cls:'Medusa · Ladina 7',     gold:151,  img:'personagens/viper-sem-fundo.png',   video:'personagens/viper-loop-alpha.webm'},
+  {id:'elisya',  name:'Elisya',  cls:'Moreau · Barda 7',      gold:724,  img:'personagens/elisya-sem-fundo.png',  video:'personagens/elisya-loop-alpha.webm'},
+  {id:'yuna',    name:'Yuna',    cls:'Eiradaan · Druida 7',   gold:4000, img:'personagens/yuna-sem-fundo.png',    video:'personagens/yuna-loop-alpha.webm'}
+];
+const GROUP_VIDEO = 'personagens/grupo-sentado.mp4';
+
+/* ---------- SEED: catálogo central (extraído da loja atual) ---------- */
+const SEED_CATALOG = {
+  'racao':        {icon:'🥖', name:'Ração de viagem', cat:'Comida e bebida', price:0.5, desc:'Alimenta uma pessoa por um dia. Pão duro, carne seca e a dignidade indo embora.'},
+  'refeicao':     {icon:'🍲', name:'Refeição comum', cat:'Comida e bebida', price:0.3, desc:'Prato do dia no balcão. Quente, honesto e sem perguntas.'},
+  'vinho-comum':  {icon:'🍷', name:'Vinho comum (garrafa)', cat:'Comida e bebida', price:2, desc:'Da colina mesmo. Desce fácil, sobe falando.'},
+  'vinho-fino':   {icon:'🍾', name:'Vinho fino (garrafa)', cat:'Comida e bebida', price:35, desc:'O bom. O que a Madame serve quando quer alguma coisa de você.'},
+  'aguardente':   {icon:'🥃', name:'Aguardente (garrafa)', cat:'Comida e bebida', price:2, desc:'Pra dor, pro frio e pra coragem emprestada.'},
+  'cantil':       {icon:'🫗', name:'Cantil', cat:'Aventura', price:1, desc:'Couro e estanho. Vazio pesa menos que sede.'},
+  'tocha':        {icon:'🔥', name:'Tocha', cat:'Aventura', price:0.2, desc:'Uma hora de luz. Nas catacumbas, uma hora é uma eternidade.'},
+  'corda':        {icon:'🪢', name:'Corda (15 m)', cat:'Aventura', price:3, desc:'Cânhamo trançado, testada pelo Baltar puxando com os dentes.'},
+  'saco-dormir':  {icon:'🛏️', name:'Saco de dormir', cat:'Aventura', price:5, desc:'A diferença entre descansar e só desmaiar no chão.'},
+  'mochila':      {icon:'🎒', name:'Mochila', cat:'Aventura', price:5, desc:'Couro reforçado, bolso secreto no fundo. O Baltar não viu esse bolso.'},
+  'oleo':         {icon:'🪔', name:'Óleo de lamparina (frasco)', cat:'Aventura', price:1, desc:'Pra lamparina. Ou pra outras soluções, dependendo da noite.'},
+  'kit-medico':   {icon:'🩹', name:'Kit de curativos', cat:'Alquimia e cura', price:10, desc:'Panos limpos, agulha, linha e uma oração impressa na tampa.'},
+  'pocao-menor':  {icon:'🧪', name:'Poção de cura menor', cat:'Alquimia e cura', price:50, desc:'Recupera 2d8+2 PV. Gosto de cereja e arrependimento.'},
+  'antidoto':     {icon:'💊', name:'Antídoto', cat:'Alquimia e cura', price:50, desc:'Contra veneno comum. Contra os da Sibila, reze junto.'},
+  'erva-marah':   {icon:'🌿', name:'Erva de Marah (maço)', cat:'Alquimia e cura', price:8, desc:'Colhida nas colinas. Boa pra chá, cataplasma e druida exigente.'},
+  'martelo':      {icon:'🔨', name:'Martelo de carpinteiro', cat:'Ferramentas', price:5, desc:'Igual ao do Severino. Ele que vendeu o reserva.'},
+  'pa':           {icon:'⛏️', name:'Pá', cat:'Ferramentas', price:6, desc:'Pra obra, pra horta e pra assuntos do cemitério.'},
+  'cadeado':      {icon:'🔒', name:'Cadeado e chave', cat:'Ferramentas', price:15, desc:'Ferro bom. A chave é única — o Baltar jura.'},
+  'flechas':      {icon:'🏹', name:'Flechas (20)', cat:'Armas e munição', price:4, desc:'Retas, com pena de ganso das colinas.'},
+  'virotes':      {icon:'🎯', name:'Virotes (20)', cat:'Armas e munição', price:5, desc:'Pra besta. Curtos e mal-humorados.'},
+  'cargas':       {icon:'💥', name:'Cargas de pólvora (6)', cat:'Armas e munição', price:30, desc:'Do lote do Matadouro. O Baltar não pergunta pra quê.'},
+  'adaga':        {icon:'🗡️', name:'Adaga de trabalho', cat:'Armas e munição', price:30, desc:'Não é a do Amaro. Essa aqui não tem história. Ainda.'},
+  'sal':          {icon:'🧂', name:'Sal grosso (saco)', cat:'Animais e transporte', price:40, desc:'Do Matadouro. Pesado, útil e cheio de significado na vila.'},
+  'mula':         {icon:'🫏', name:'Mula de carga', cat:'Animais e transporte', price:300, desc:'Mansa, teimosa e conhece a estrada das colinas. Sinal de 100 adiantados. “Calção não se devolve, viu? Regra da casa.”'},
+  'sela':         {icon:'🐴', name:'Arreio completo', cat:'Animais e transporte', price:25, desc:'Pra mula não ir embora com a sua carga e a sua dignidade.'},
+  'mapa-colinas': {icon:'🗺️', name:'Mapa das colinas (cópia)', cat:'Especiais', price:60, desc:'Desenhado à mão por quem já se perdeu lá. Inclui o que o desenhista lembrava.'},
+  'perfume':      {icon:'🌸', name:'Perfume da casa (frasco)', cat:'Especiais', price:25, desc:'O cheiro da Pétala num frasco. Abre portas e fecha conversas.'},
+  'espada-longa': {icon:'⚔️', name:'Espada longa', cat:'Armas', price:75, desc:'Aço honesto de Valkaria. Sem enfeite, sem promessa.'},
+  'machado-guerra':{icon:'🪓', name:'Machado de guerra', cat:'Armas', price:60, desc:'Pesado na medida de quem sabe o que faz.'},
+  'escudo':       {icon:'🛡️', name:'Escudo pesado', cat:'Defesa', price:25, desc:'Madeira reforçada com ferro. Já segurou uma porta uma vez.'},
+  'cota':         {icon:'🥋', name:'Cota de malha', cat:'Defesa', price:150, desc:'Anéis um a um. O ferreiro conta os anéis quando não tem cliente.'},
+  'reparo':       {icon:'🔧', name:'Reparo de arma/armadura', cat:'Serviços', price:20, desc:'Amolar, remendar, endireitar. Ele não pergunta onde você se meteu.'},
+  'ferradura':    {icon:'🧲', name:'Ferraduras (jogo)', cat:'Serviços', price:8, desc:'Pra mula nova não voltar manca da estrada.'},
+  'perfume-lotus':{icon:'🪷', name:'Perfume Lótus Púrpura', cat:'Perfumes', price:25, desc:'A assinatura da casa. Quem usa, é lembrado.'},
+  'oleo-banho':   {icon:'🫧', name:'Óleo de banho perfumado', cat:'Perfumes', price:12, desc:'Pra sair da estrada e voltar a ser gente.'},
+  'frasco-sono':  {icon:'🌙', name:'Frasco de sono', cat:'Frascos', price:40, desc:'Sono pesado e língua solta. A Sibila vende sem olhar nos olhos.'},
+  'antidoto-s':   {icon:'💊', name:'Antídoto da casa', cat:'Frascos', price:50, desc:'O que funciona. Se você precisa dele, não discuta o preço.'},
+  'semente-rara': {icon:'🌱', name:'Sementes raras das colinas', cat:'Frascos', price:15, desc:'Ela colhe certo: na época, pela raiz certa. Poucos sabem a diferença.'}
+};
+/* ---------- SEED: lojas montadas a partir do catálogo (estoque null = infinito) ---------- */
+const SEED_SHOPS = {
+  'baltar': {name:'Armazém do Baltar', vendor:'Seu Baltar', quote:'“Guerra é boa pro armazém e ruim pra todo o resto.”', attitude:50, items:{
+    'racao':{stock:null,war:0}, 'refeicao':{stock:null,war:0}, 'vinho-comum':{stock:24,war:0}, 'vinho-fino':{stock:6,war:1},
+    'aguardente':{stock:18,war:0}, 'cantil':{stock:10,war:0}, 'tocha':{stock:40,war:0}, 'corda':{stock:8,war:0},
+    'saco-dormir':{stock:7,war:1}, 'mochila':{stock:6,war:0}, 'oleo':{stock:15,war:0}, 'kit-medico':{stock:5,war:1},
+    'pocao-menor':{stock:3,war:1}, 'antidoto':{stock:2,war:1}, 'erva-marah':{stock:9,war:0}, 'martelo':{stock:4,war:0},
+    'pa':{stock:4,war:0}, 'cadeado':{stock:3,war:0}, 'flechas':{stock:12,war:0}, 'virotes':{stock:8,war:0},
+    'cargas':{stock:4,war:1}, 'adaga':{stock:3,war:0}, 'sal':{stock:5,war:0}, 'mula':{stock:1,war:1},
+    'sela':{stock:2,war:0}, 'mapa-colinas':{stock:1,war:1}, 'perfume':{stock:4,war:0}
+  }},
+  'ferreiro': {name:'Ferreiro da Vila', vendor:'O Ferreiro', quote:'“Ferro não mente. Gente, sim.”', attitude:50, items:{
+    'espada-longa':{stock:2,war:0}, 'machado-guerra':{stock:2,war:0}, 'escudo':{stock:3,war:0},
+    'cota':{stock:1,war:1}, 'reparo':{stock:null,war:0}, 'ferradura':{stock:6,war:0}
+  }},
+  'sibila': {name:'Perfumes da Sibila', vendor:'Sibila, na Pétala Sangrenta', quote:'“Todo cheiro conta uma história. O seu acabou de contar uma.”', attitude:40, items:{
+    'perfume-lotus':{stock:4,war:0}, 'oleo-banho':{stock:6,war:0}, 'frasco-sono':{stock:2,war:1},
+    'antidoto-s':{stock:2,war:1}, 'semente-rara':{stock:5,war:0}
+  }}
+};
+
+/* ============================ NÚCLEO ============================ */
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.database();
+
+let ME = null;          // id da personagem logada ('evelynn'...) ou 'mestre'
+let IS_GM = false;
+let DB = null;          // espelho local do banco inteiro
+let abaAtual = 'inventario';
+let vendoPersonagem = null;  // aba Personagens: quem está sendo vista
+let dlgItemId = null, dlgShopId = null, dlgEntryId = null;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const round1 = n => Math.round((+n || 0) * 10) / 10;
+const fmt = n => { const v = round1(n); return (v % 1 === 0 ? String(v) : v.toFixed(1).replace('.', ',')); };
+const fmtT = n => fmt(n) + ' tibares';
+const agora = () => Date.now();
+const dataHora = ts => new Date(ts).toLocaleString('pt-BR');
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.style.opacity = 1; setTimeout(() => t.style.opacity = 0, 3200); }
+function fechar(id){ $(id).close(); }
+function charById(id){ return CHARACTERS.find(c => c.id === id) || {id, name:id, cls:'', img:'', video:''}; }
+function nomeDe(id){ return id === 'mestre' ? 'Mestre' : (DB && DB.players && DB.players[id] ? DB.players[id].name : charById(id).name); }
+
+/* ---------- seed idempotente: só roda se `catalog` não existir ---------- */
+function seedIfEmpty(){
+  db.ref('catalog').once('value').then(snap => {
+    if (snap.exists()) return;
+    const players = {};
+    CHARACTERS.forEach(c => { players[c.id] = {name:c.name, cls:c.cls, gold:c.gold, inv:{}}; });
+    const data = {
+      catalog: SEED_CATALOG,
+      shops: SEED_SHOPS,
+      players: players,
+      state: {phase:'calma', activeShop:null}
+    };
+    return db.ref().update(data).then(() => {
+      pushLog('sistema', ME, 'Plataforma inaugurada: catálogo, lojas e saldos iniciais carregados.', null);
+    });
+  }).catch(err => console.error('seed', err));
+}
+
+/* ---------- log (só o Mestre vê; jogadores nem sabem que existe) ---------- */
+function pushLog(tipo, ator, texto, undo){
+  return db.ref('log').push({ts:agora(), tipo, ator, texto, undo:undo || null, undone:false});
+}
+
+/* ============================ PREÇOS ============================ */
+function attFactor(att){ return 1 + (50 - (att ?? 50)) / 250; }
+function precoBase(shopEntry, itemId){
+  if (shopEntry && shopEntry.price != null) return +shopEntry.price;
+  const c = DB.catalog[itemId]; return c ? +c.price : 0;
+}
+function precoFinal(shop, shopEntry, itemId){
+  const phase = DB.state.phase || 'calma';
+  let p;
+  if (itemId === 'mula' && phase !== 'calma'){
+    /* regra herdada da loja atual: na tensão a mula sai por 380 (e na guerra ela some do estoque) */
+    p = 380 * attFactor(shop.attitude);
+  } else {
+    p = precoBase(shopEntry, itemId) * (PHASES[phase] ? PHASES[phase].mult : 1) * attFactor(shop.attitude);
+  }
+  return round1(p);
+}
+function precoVenda(itemId){
+  const c = DB.catalog[itemId]; return c ? round1(+c.price * SELL_RATE) : 0;
+}
+
+/* ============================ LOGIN ============================ */
+let loginEscolha = 'evelynn';
+function montarLogin(){
+  const opcoes = CHARACTERS.map(c => ({id:c.id, name:c.name, cls:c.cls}))
+    .concat([{id:'mestre', name:'Mestre', cls:'Conta do Mestre'}]);
+  $('charPick').innerHTML = opcoes.map(o =>
+    `<button type="button" data-id="${o.id}" class="${o.id === loginEscolha ? 'sel' : ''}">${esc(o.name)}<small>${esc(o.cls)}</small></button>`).join('');
+  $('charPick').querySelectorAll('button').forEach(b => b.onclick = () => {
+    loginEscolha = b.dataset.id;
+    $('charPick').querySelectorAll('button').forEach(x => x.classList.toggle('sel', x.dataset.id === loginEscolha));
+  });
+}
+function entrar(){
+  const senha = $('loginSenha').value;
+  $('loginErro').textContent = '';
+  if (!senha){ $('loginErro').textContent = 'Digite a senha.'; return; }
+  $('btnEntrar').disabled = true;
+  auth.signInWithEmailAndPassword(loginEscolha + '@' + EMAIL_DOMAIN, senha)
+    .catch(err => {
+      $('btnEntrar').disabled = false;
+      $('loginErro').textContent = (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found')
+        ? 'Personagem ou senha não conferem.' : ('Erro ao entrar: ' + err.message);
+    });
+}
+auth.onAuthStateChanged(user => {
+  $('carregando').style.display = 'none';
+  if (!user){
+    ME = null; IS_GM = false; DB = null;
+    $('telaApp').style.display = 'none'; $('climaBar').style.display = 'none';
+    $('telaLogin').style.display = 'block';
+    $('btnEntrar').disabled = false;
+    montarLogin();
+    return;
+  }
+  ME = (user.email || '').split('@')[0];
+  IS_GM = (ME === 'mestre');
+  $('telaLogin').style.display = 'none';
+  $('telaApp').style.display = 'block';
+  abaAtual = IS_GM ? 'mestre' : 'inventario';
+  seedIfEmpty();
+  db.ref('/').on('value', snap => {
+    DB = snap.val() || {};
+    DB.catalog = DB.catalog || {}; DB.shops = DB.shops || {}; DB.players = DB.players || {};
+    DB.orders = DB.orders || {}; DB.log = DB.log || {};
+    DB.state = DB.state || {phase:'calma', activeShop:null};
+    render();
+  });
+});
+
+/* ============================ RENDER GERAL ============================ */
+function render(){
+  if (!DB || !ME) return;
+  /* barra do clima */
+  const cb = $('climaBar');
+  const ph = PHASES[DB.state.phase] || PHASES.calma;
+  cb.style.display = 'block'; cb.textContent = ph.label;
+  cb.className = DB.state.phase === 'guerra' ? 'guerra' : '';
+  cb.id = 'climaBar';
+  /* abas */
+  const mercadoAberto = !!DB.state.activeShop && !!DB.shops[DB.state.activeShop];
+  const abas = [{id:'inventario', nome:'⚖ Meu Inventário'}];
+  if (!IS_GM) abas.push({id:'personagens', nome:'👥 Personagens'});
+  if (mercadoAberto) abas.push({id:'mercado', nome:'🏺 Mercado'});
+  abas.push({id:'grupo', nome:'🔥 Grupo'});
+  if (IS_GM) abas.push({id:'mestre', nome:'♜ Painel do Mestre'});
+  if (!abas.find(a => a.id === abaAtual)) abaAtual = abas[0].id;
+  $('abas').innerHTML = abas.map(a =>
+    `<button class="${a.id === abaAtual ? 'ativa' : ''}" data-aba="${a.id}">${a.nome}</button>`).join('')
+    + `<span class="spacer"></span><button class="conta" id="btnConta">⚙ ${esc(nomeDe(ME))} · conta</button>`;
+  $('abas').querySelectorAll('[data-aba]').forEach(b => b.onclick = () => { abaAtual = b.dataset.aba; render(); });
+  $('btnConta').onclick = abrirConta;
+  /* se o Mestre está digitando num formulário do painel, não reconstrói o conteúdo agora */
+  const ae = document.activeElement;
+  if (ae && $('conteudo').contains(ae) && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) return;
+  /* conteúdo */
+  const c = $('conteudo');
+  if (abaAtual === 'inventario') c.innerHTML = IS_GM ? telaInventarioMestre() : telaInventario(ME, false);
+  else if (abaAtual === 'personagens') c.innerHTML = telaPersonagens();
+  else if (abaAtual === 'mercado') c.innerHTML = telaMercado();
+  else if (abaAtual === 'grupo') c.innerHTML = telaGrupo();
+  else if (abaAtual === 'mestre') c.innerHTML = telaMestre();
+  ligarBotoes();
+}
+
+function midiaPersonagem(c, altura){
+  /* vídeo em loop por cima; se falhar, a imagem parada aparece (sem animação CSS, como o Diego pediu) */
+  return `<div class="moldura" style="min-height:${altura || 280}px">
+    <img src="${esc(c.img)}" alt="${esc(c.name)}" onerror="this.style.display='none'">
+    ${c.video ? `<video src="${esc(c.video)}" autoplay muted loop playsinline onerror="this.remove()"></video>` : ''}
+  </div>`;
+}
+function painelPersonagem(id){
+  const c = charById(id), p = DB.players[id] || {gold:0};
+  return `<div class="charpanel">${midiaPersonagem(c)}
+    <h3>${esc(c.name)}</h3><div class="cls">${esc(c.cls)}</div>
+    <div class="bolsa">🪙 ${fmtT(p.gold)}</div></div>`;
+}
+function gradeInventario(inv, clicavel){
+  const itens = Object.keys(inv || {}).filter(k => inv[k] > 0);
+  let html = '<div class="grid">';
+  itens.forEach(id => {
+    const cat = DB.catalog[id] || {icon:'❔', name:id};
+    html += `<div class="slot" ${clicavel ? `data-item="${id}"` : ''} title="${esc(cat.name)}">
+      <span class="ic">${esc(cat.icon || '❔')}</span><span class="nm">${esc(cat.name)}</span>
+      ${inv[id] > 1 ? `<span class="qtd">×${inv[id]}</span>` : ''}</div>`;
+  });
+  const vazios = Math.max(0, GRID_MIN_SLOTS - itens.length);
+  for (let i = 0; i < vazios; i++) html += '<div class="slot vazio"></div>';
+  return html + '</div>';
+}
+
+/* ---------- Meu Inventário ---------- */
+function telaInventario(id, leitura){
+  const p = DB.players[id] || {gold:0, inv:{}};
+  const meusPedidos = Object.entries(DB.orders || {})
+    .filter(([, o]) => o.buyer === id).sort((a, b) => b[1].ts - a[1].ts).slice(0, 8);
+  return `<div class="layout">${painelPersonagem(id)}<div class="conteudo">
+    <div class="card">
+      <p class="secao-t">${leitura ? 'Inventário de ' + esc(nomeDe(id)) : 'Meu Inventário'}</p>
+      ${gradeInventario(p.inv, !leitura)}
+      ${leitura ? '' : `<div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+        <button id="btnDarGold">🪙 Dar tibares</button>
+        <span class="muted" style="align-self:center">Toque num item pra vender ou enviar pra alguém. Venda paga ${Math.round(SELL_RATE * 100)}% do preço de catálogo, direto na sua bolsa.</span>
+      </div>`}
+    </div>
+    ${(!leitura && meusPedidos.length) ? `<div class="card" style="margin-top:14px">
+      <p class="secao-t">Meus pedidos</p><div class="lista">
+      ${meusPedidos.map(([, o]) => `<div class="linha"><span>${o.qty}× ${esc(o.itemName)} — ${fmtT(o.total)}</span>
+        <span class="tag ${o.status}">${o.status === 'pendente' ? 'aguardando o Mestre' : o.status}</span></div>`).join('')}
+      </div></div>` : ''}
+  </div></div>`;
+}
+function telaInventarioMestre(){
+  return `<div class="card"><p class="secao-t">Mestre</p>
+    <p class="muted">Você é o Mestre — sua casa é o <b>Painel do Mestre</b>: pedidos, lojas, clima, saldos, catálogo e o log completo. A aba Grupo mostra o descanso longo do grupo.</p></div>`;
+}
+
+/* ---------- Personagens (somente leitura) ---------- */
+function telaPersonagens(){
+  const outras = CHARACTERS.filter(c => c.id !== ME);
+  if (!vendoPersonagem || vendoPersonagem === ME || !DB.players[vendoPersonagem]) vendoPersonagem = outras[0].id;
+  const botoes = outras.map(c => `<button class="ghost" data-ver="${c.id}" style="${c.id === vendoPersonagem ? 'border-color:var(--gold); color:var(--gold);' : ''}">${esc(c.name)}</button>`).join(' ');
+  return `<div style="margin-bottom:12px; display:flex; gap:8px; flex-wrap:wrap;">${botoes}</div>` + telaInventario(vendoPersonagem, true);
+}
+
+/* ---------- Mercado ---------- */
+function telaMercado(){
+  const shopId = DB.state.activeShop, shop = DB.shops[shopId];
+  if (!shop) return '<div class="card"><p class="muted">Nenhuma loja aberta no momento.</p></div>';
+  const phase = DB.state.phase || 'calma';
+  const entries = Object.entries(shop.items || {})
+    .filter(([, e]) => !(phase === 'guerra' && +e.war === 1))
+    .filter(([id]) => DB.catalog[id]);
+  let slots = entries.map(([id, e]) => {
+    const cat = DB.catalog[id], preco = precoFinal(shop, e, id);
+    const semEstoque = e.stock != null && +e.stock <= 0;
+    return `<div class="slot" data-shop="${shopId}" data-entry="${id}" title="${esc(cat.name)}">
+      <span class="ic">${esc(cat.icon || '❔')}</span><span class="nm">${esc(cat.name)}</span>
+      <span class="pr">${fmt(preco)}</span>
+      ${e.stock != null ? `<span class="stk">restam ${e.stock}</span>` : ''}
+      ${semEstoque ? '<span class="qtd" style="color:var(--bad)">esgotado</span>' : ''}</div>`;
+  }).join('');
+  const vazios = Math.max(0, GRID_MIN_SLOTS - entries.length);
+  for (let i = 0; i < vazios; i++) slots += '<div class="slot vazio"></div>';
+  const minha = IS_GM ? '' : painelPersonagem(ME);
+  return `<div class="layout">${minha}<div class="conteudo"><div class="card">
+    <p class="secao-t">${esc(shop.name)}</p>
+    <p class="fala">${esc(shop.vendor)} — ${esc(shop.quote)}</p>
+    <label>Atitude de ${esc(shop.vendor)}</label>
+    <div class="atitude"><div style="width:${shop.attitude ?? 50}%"></div></div>
+    <div class="grid">${slots}</div>
+    <p class="muted" style="margin-top:10px">Preços em tibares, já com o clima da vila e a atitude do vendedor. Comprar = fazer um pedido; o Mestre aprova antes de debitar.</p>
+  </div></div></div>`;
+}
+
+/* ---------- Grupo (descanso longo, somente leitura) ---------- */
+function telaGrupo(){
+  let total = 0; const combinado = {};
+  CHARACTERS.forEach(c => {
+    const p = DB.players[c.id]; if (!p) return;
+    total += (+p.gold || 0);
+    Object.entries(p.inv || {}).forEach(([id, q]) => { combinado[id] = (combinado[id] || 0) + q; });
+  });
+  return `<div class="card">
+    <p class="secao-t">Descanso longo — o grupo junto</p>
+    <video class="grupo-video" src="${GROUP_VIDEO}" autoplay muted loop playsinline></video>
+    <div class="bolsa" style="margin-bottom:12px">🪙 Juntando todas as bolsas: ${fmtT(total)}</div>
+    ${gradeInventario(combinado, false)}
+    <p class="muted" style="margin-top:10px">Visão de descanso: tudo que o grupo carrega, somado. Cada bolsa continua sendo de cada uma — nada aqui é caixa comum.</p>
+  </div>`;
+}
+
+/* ============================ AÇÕES DO JOGADOR ============================ */
+function ligarBotoes(){
+  document.querySelectorAll('#conteudo [data-item]').forEach(el => el.onclick = () => abrirItemInv(el.dataset.item));
+  document.querySelectorAll('#conteudo [data-ver]').forEach(el => el.onclick = () => { vendoPersonagem = el.dataset.ver; render(); });
+  document.querySelectorAll('#conteudo [data-shop]').forEach(el => el.onclick = () => abrirItemLoja(el.dataset.shop, el.dataset.entry));
+  const bg = $('btnDarGold'); if (bg) bg.onclick = abrirDarGold;
+}
+function outrasPersonagens(){ return CHARACTERS.filter(c => c.id !== ME); }
+
+function abrirItemInv(itemId){
+  const cat = DB.catalog[itemId]; if (!cat) return;
+  const tenho = (DB.players[ME].inv || {})[itemId] || 0;
+  if (tenho <= 0) return;
+  dlgItemId = itemId;
+  $('diTitle').textContent = (cat.icon || '') + ' ' + cat.name;
+  $('diInfo').innerHTML = `
+    <div class="kv"><span>Categoria</span><b>${esc(cat.cat || '')}</b></div>
+    <div class="kv"><span>Você tem</span><b>${tenho}</b></div>
+    <div class="kv"><span>Preço de catálogo</span><b>${fmtT(cat.price)}</b></div>
+    <div class="kv"><span>Venda paga</span><b>${fmtT(precoVenda(itemId))} cada</b></div>
+    <p class="muted">${esc(cat.desc || '')}</p>`;
+  $('diQty').value = 1; $('diQty').max = tenho;
+  $('diTo').innerHTML = outrasPersonagens().map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  $('dlgInv').showModal();
+}
+function venderItem(){
+  const itemId = dlgItemId, cat = DB.catalog[itemId];
+  const p = DB.players[ME]; const tenho = (p.inv || {})[itemId] || 0;
+  let qty = Math.floor(+$('diQty').value || 0);
+  if (qty <= 0 || qty > tenho){ toast('Quantidade inválida.'); return; }
+  const unit = precoVenda(itemId), total = round1(unit * qty);
+  const inv = Object.assign({}, p.inv || {});
+  inv[itemId] = tenho - qty; if (inv[itemId] <= 0) delete inv[itemId];
+  const upd = {};
+  upd['players/' + ME + '/inv'] = inv;
+  upd['players/' + ME + '/gold'] = round1((+p.gold || 0) + total);
+  db.ref().update(upd).then(() => {
+    pushLog('venda', ME, `${nomeDe(ME)} vendeu ${qty}× ${cat.name} por ${fmtT(total)} (${fmt(unit)} cada, ${Math.round(SELL_RATE * 100)}% do catálogo).`,
+      {kind:'venda', seller:ME, itemId, qty, total});
+    fechar('dlgInv'); toast(`Vendido! +${fmtT(total)} na sua bolsa.`);
+  });
+}
+function enviarItem(){
+  const itemId = dlgItemId, cat = DB.catalog[itemId];
+  const p = DB.players[ME]; const tenho = (p.inv || {})[itemId] || 0;
+  const to = $('diTo').value; const alvo = DB.players[to];
+  let qty = Math.floor(+$('diQty').value || 0);
+  if (!alvo || qty <= 0 || qty > tenho){ toast('Quantidade ou destino inválido.'); return; }
+  const invFrom = Object.assign({}, p.inv || {});
+  invFrom[itemId] = tenho - qty; if (invFrom[itemId] <= 0) delete invFrom[itemId];
+  const invTo = Object.assign({}, alvo.inv || {});
+  invTo[itemId] = (invTo[itemId] || 0) + qty;
+  const upd = {};
+  upd['players/' + ME + '/inv'] = invFrom;
+  upd['players/' + to + '/inv'] = invTo;
+  db.ref().update(upd).then(() => {
+    pushLog('transferencia', ME, `${nomeDe(ME)} enviou ${qty}× ${cat.name} pra ${nomeDe(to)}.`,
+      {kind:'transf_item', from:ME, to, itemId, qty});
+    fechar('dlgInv'); toast(`Enviado pra ${nomeDe(to)}!`);
+  });
+}
+function abrirDarGold(){
+  $('dgTo').innerHTML = outrasPersonagens().map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  $('dgAmt').value = 10;
+  $('dlgGold').showModal();
+}
+function entregarGold(){
+  const to = $('dgTo').value; const alvo = DB.players[to]; const p = DB.players[ME];
+  const amt = round1(+$('dgAmt').value || 0);
+  if (!alvo || amt <= 0){ toast('Valor inválido.'); return; }
+  if (amt > (+p.gold || 0)){ toast('Você não tem tudo isso na bolsa.'); return; }
+  const upd = {};
+  upd['players/' + ME + '/gold'] = round1(p.gold - amt);
+  upd['players/' + to + '/gold'] = round1((+alvo.gold || 0) + amt);
+  db.ref().update(upd).then(() => {
+    pushLog('transferencia', ME, `${nomeDe(ME)} entregou ${fmtT(amt)} pra ${nomeDe(to)}.`,
+      {kind:'transf_gold', from:ME, to, amount:amt});
+    fechar('dlgGold'); toast(`${fmtT(amt)} entregues pra ${nomeDe(to)}.`);
+  });
+}
+function abrirItemLoja(shopId, entryId){
+  const shop = DB.shops[shopId]; const entry = (shop.items || {})[entryId]; const cat = DB.catalog[entryId];
+  if (!shop || !entry || !cat) return;
+  dlgShopId = shopId; dlgEntryId = entryId;
+  const preco = precoFinal(shop, entry, entryId);
+  $('dsTitle').textContent = (cat.icon || '') + ' ' + cat.name;
+  $('dsInfo').innerHTML = `
+    <div class="kv"><span>Loja</span><b>${esc(shop.name)}</b></div>
+    <div class="kv"><span>Preço agora</span><b>${fmtT(preco)}</b></div>
+    <div class="kv"><span>Estoque</span><b>${entry.stock == null ? 'à vontade' : entry.stock}</b></div>
+    <div class="kv"><span>Sua bolsa</span><b>${fmtT(DB.players[ME] ? DB.players[ME].gold : 0)}</b></div>
+    <p class="muted">${esc(cat.desc || '')}</p>`;
+  $('dsQty').value = 1;
+  $('dsQty').max = entry.stock == null ? 99 : entry.stock;
+  $('dsBuy').disabled = (entry.stock != null && +entry.stock <= 0) || IS_GM;
+  $('dsBuy').textContent = IS_GM ? 'Mestre não compra' : 'Fazer pedido';
+  $('dlgShop').showModal();
+}
+function fazerPedido(){
+  const shop = DB.shops[dlgShopId]; const entry = (shop.items || {})[dlgEntryId]; const cat = DB.catalog[dlgEntryId];
+  let qty = Math.floor(+$('dsQty').value || 0);
+  if (qty <= 0){ toast('Quantidade inválida.'); return; }
+  if (entry.stock != null && qty > +entry.stock){ toast('A loja não tem tudo isso em estoque.'); return; }
+  const unit = precoFinal(shop, entry, dlgEntryId);
+  const total = round1(unit * qty);
+  if (total > (+DB.players[ME].gold || 0)){ toast('Sua bolsa não cobre esse pedido.'); return; }
+  const pedido = {buyer:ME, shopId:dlgShopId, shopName:shop.name, itemId:dlgEntryId, itemName:cat.name,
+    qty, unitPrice:unit, total, status:'pendente', ts:agora()};
+  db.ref('orders').push(pedido).then(() => {
+    pushLog('pedido', ME, `${nomeDe(ME)} pediu ${qty}× ${cat.name} em ${shop.name} por ${fmtT(total)} (aguardando o Mestre).`, null);
+    fechar('dlgShop'); toast('Pedido enviado! O Mestre decide.');
+  });
+}
+
+/* ---------- conta ---------- */
+function abrirConta(){
+  const user = auth.currentUser;
+  $('contaInfo').innerHTML = `
+    <div class="kv"><span>Logado como</span><b>${esc(nomeDe(ME))}</b></div>
+    <div class="kv"><span>Conta</span><b>${esc(user ? user.email : '')}</b></div>`;
+  $('novaSenha').value = ''; $('contaErro').textContent = '';
+  $('dlgConta').showModal();
+}
+function trocarSenha(){
+  const nova = $('novaSenha').value;
+  $('contaErro').textContent = '';
+  if (!nova || nova.length < 6){ $('contaErro').textContent = 'A senha precisa de pelo menos 6 caracteres.'; return; }
+  auth.currentUser.updatePassword(nova).then(() => {
+    fechar('dlgConta'); toast('Senha trocada! Use a nova no próximo login.');
+  }).catch(err => {
+    $('contaErro').textContent = err.code === 'auth/requires-recent-login'
+      ? 'Por segurança, saia e entre de novo antes de trocar a senha.' : ('Erro: ' + err.message);
+  });
+}
+
+/* ---------- ligações fixas ---------- */
+$('btnEntrar').onclick = entrar;
+$('loginSenha').addEventListener('keydown', e => { if (e.key === 'Enter') entrar(); });
+$('diSell').onclick = venderItem;
+$('diSend').onclick = enviarItem;
+$('dgOk').onclick = entregarGold;
+$('dsBuy').onclick = fazerPedido;
+$('btnSair').onclick = () => { fechar('dlgConta'); auth.signOut(); };
+$('btnTrocarSenha').onclick = trocarSenha;
+
+/* ============================ PAINEL DO MESTRE ============================ */
+function slugify(s){ return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
+
+function telaMestre(){
+  if (!IS_GM) return '<div class="card"><p class="muted">Área do Mestre.</p></div>';
+  const pend = Object.entries(DB.orders).filter(([, o]) => o.status === 'pendente').sort((a, b) => a[1].ts - b[1].ts);
+  const shops = Object.entries(DB.shops);
+  const logs = Object.entries(DB.log).sort((a, b) => b[1].ts - a[1].ts).slice(0, 200);
+
+  let h = '<div class="gmgrid">';
+  /* --- pedidos --- */
+  h += `<div class="card"><p class="secao-t">Pedidos pendentes (${pend.length})</p><div class="lista">`;
+  h += pend.length ? pend.map(([id, o]) => `<div class="linha">
+      <span><b>${esc(nomeDe(o.buyer))}</b> quer ${o.qty}× ${esc(o.itemName)}<br>
+      <span class="muted">${esc(o.shopName)} · ${fmtT(o.total)} · ${dataHora(o.ts)}</span></span>
+      <span style="display:flex; gap:6px;">
+        <button onclick="gmAprovar('${id}')">✔ Aprovar</button>
+        <button class="danger" onclick="gmNegar('${id}')">✖ Negar</button></span></div>`).join('')
+    : '<p class="muted">Nenhum pedido esperando. Silêncio na vila.</p>';
+  h += '</div></div>';
+
+  /* --- vila --- */
+  h += `<div class="card"><p class="secao-t">A Vila</p>
+    <label>Clima da vila</label>
+    <select id="gmPhase">${Object.keys(PHASES).map(k => `<option value="${k}" ${DB.state.phase === k ? 'selected' : ''}>${k === 'calma' ? 'Calma (×1)' : k === 'tensa' ? 'Tensa (×1,25)' : 'Guerra (×1,5 — itens marcados somem)'}</option>`).join('')}</select>
+    <label>Loja liberada pros jogadores</label>
+    <select id="gmShopSel"><option value="">— nenhuma (mercado fechado) —</option>
+      ${shops.map(([id, s]) => `<option value="${id}" ${DB.state.activeShop === id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>
+    <button onclick="gmSalvarVila()">Aplicar</button>
+    <p class="secao-t" style="margin-top:16px">Atitude dos vendedores (0–100)</p>
+    ${shops.map(([id, s]) => `<div class="kv"><span>${esc(s.vendor)}</span>
+      <span><input type="number" id="att-${id}" min="0" max="100" value="${s.attitude ?? 50}" style="width:70px; margin:0 6px;">
+      <button class="ghost" onclick="gmSalvarAtitude('${id}')">Salvar</button></span></div>`).join('')}
+  </div>`;
+
+  /* --- saldos --- */
+  h += `<div class="card"><p class="secao-t">Saldos (tibares)</p>
+    ${CHARACTERS.map(c => { const p = DB.players[c.id]; if (!p) return ''; return `<div class="kv"><span>${esc(c.name)}</span>
+      <span><input type="number" id="gold-${c.id}" step="0.1" value="${p.gold}" style="width:100px; margin:0 6px;">
+      <button class="ghost" onclick="gmSalvarSaldo('${c.id}')">Salvar</button></span></div>`; }).join('')}
+    <p class="muted">Todo ajuste fica registrado no log e pode ser desfeito.</p></div>`;
+  h += '</div>'; /* fim gmgrid 1 */
+
+  /* --- lojas --- */
+  h += `<div class="card" style="margin-top:14px"><p class="secao-t">Lojas — montar a partir do catálogo</p>`;
+  h += shops.map(([sid, s]) => {
+    const entries = Object.entries(s.items || {});
+    const fora = Object.keys(DB.catalog).filter(id => !(s.items || {})[id]);
+    return `<div style="border:1px solid #33261a; border-radius:7px; padding:10px; margin-bottom:12px;">
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <span style="flex:2; min-width:150px;"><label>Nome da loja</label><input id="shop-name-${sid}" value="${esc(s.name)}"></span>
+        <span style="flex:1; min-width:120px;"><label>Vendedor</label><input id="shop-vendor-${sid}" value="${esc(s.vendor)}"></span>
+      </div>
+      <label>Fala do vendedor</label><input id="shop-quote-${sid}" value="${esc(s.quote || '')}">
+      <div style="display:flex; gap:8px; margin-bottom:10px;">
+        <button class="ghost" onclick="gmSalvarMetaLoja('${sid}')">Salvar dados da loja</button>
+        <button class="danger" onclick="gmExcluirLoja('${sid}')">Excluir loja</button>
+      </div>
+      <div class="lista">
+      ${entries.map(([iid, e]) => { const cat = DB.catalog[iid] || {name:iid, icon:'❔', price:0}; return `<div class="linha">
+        <span style="min-width:140px;">${esc(cat.icon || '')} ${esc(cat.name)}<br><span class="muted">catálogo: ${fmtT(cat.price)}</span></span>
+        <span>estoque <input type="number" id="stk-${sid}-${iid}" value="${e.stock == null ? '' : e.stock}" placeholder="∞" style="width:70px; margin:0;">
+        preço <input type="number" step="0.1" id="prc-${sid}-${iid}" value="${e.price == null ? '' : e.price}" placeholder="catálogo" style="width:80px; margin:0;">
+        guerra <select id="war-${sid}-${iid}" style="width:auto; margin:0;"><option value="0" ${+e.war !== 1 ? 'selected' : ''}>fica</option><option value="1" ${+e.war === 1 ? 'selected' : ''}>some</option></select>
+        <button class="ghost" onclick="gmSalvarItemLoja('${sid}','${iid}')">Salvar</button>
+        <button class="danger" onclick="gmRemoverItemLoja('${sid}','${iid}')">Tirar</button></span></div>`; }).join('')}
+      </div>
+      <div style="display:flex; gap:8px; margin-top:8px;">
+        <select id="add-${sid}" style="flex:1;">${fora.map(id => `<option value="${id}">${esc(DB.catalog[id].icon || '')} ${esc(DB.catalog[id].name)}</option>`).join('')}</select>
+        <button onclick="gmAdicionarItemLoja('${sid}')" ${fora.length ? '' : 'disabled'}>Adicionar do catálogo</button>
+      </div></div>`;
+  }).join('');
+  h += `<div style="border-top:1px dashed #4a3820; padding-top:10px;">
+    <p class="secao-t">Criar loja nova</p>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <span style="flex:2; min-width:150px;"><label>Nome</label><input id="ns-name" placeholder="Ex.: Tenda da Zoraida"></span>
+      <span style="flex:1; min-width:120px;"><label>Vendedor</label><input id="ns-vendor" placeholder="Ex.: Zoraida"></span>
+      <span style="width:110px;"><label>Atitude</label><input id="ns-att" type="number" min="0" max="100" value="50"></span>
+    </div>
+    <label>Fala</label><input id="ns-quote" placeholder="“Frase de efeito do vendedor.”">
+    <button onclick="gmCriarLoja()">Criar loja (vazia — monte pelo catálogo)</button></div>`;
+  h += '</div>';
+
+  /* --- catálogo --- */
+  const catEntries = Object.entries(DB.catalog).sort((a, b) => a[1].name.localeCompare(b[1].name));
+  h += `<div class="card" style="margin-top:14px"><p class="secao-t">Catálogo central (${catEntries.length} itens)</p>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <span style="width:170px;"><label>Id (sem espaços)</label><input id="nc-id" placeholder="pocao-maior"></span>
+      <span style="flex:2; min-width:150px;"><label>Nome</label><input id="nc-name" placeholder="Poção de cura maior"></span>
+      <span style="width:80px;"><label>Ícone</label><input id="nc-icon" maxlength="4" placeholder="🧪"></span>
+      <span style="flex:1; min-width:120px;"><label>Categoria</label><input id="nc-cat" placeholder="Alquimia e cura"></span>
+      <span style="width:120px;"><label>Preço-base</label><input id="nc-price" type="number" step="0.1" min="0" placeholder="50"></span>
+    </div>
+    <label>Descrição</label><textarea id="nc-desc" rows="2"></textarea>
+    <button onclick="gmSalvarCatalogo()">Salvar item no catálogo</button>
+    <span class="muted">Salvar com um id que já existe edita o item.</span>
+    <div class="lista" style="margin-top:10px; max-height:260px; overflow-y:auto;">
+    ${catEntries.map(([id, c]) => `<div class="linha"><span>${esc(c.icon || '❔')} ${esc(c.name)} <span class="muted">(${esc(id)} · ${esc(c.cat || '')})</span></span>
+      <span>${fmtT(c.price)} <button class="ghost" onclick="gmEditarCatalogo('${id}')">Editar</button></span></div>`).join('')}
+    </div></div>`;
+
+  /* --- log --- */
+  h += `<div class="card" style="margin-top:14px"><p class="secao-t">Log da mesa (só você vê)
+      <button style="float:right" onclick="gmExportar()">⬇ Exportar relatório</button></p>
+    <div class="logbox">
+    ${logs.length ? logs.map(([id, e]) => `<div class="linha">
+      <span><span class="muted">${dataHora(e.ts)} · ${esc(nomeDe(e.ator))}</span><br>${esc(e.texto)}
+      ${e.undone ? '<span class="tag desfeita">desfeito</span>' : ''}</span>
+      ${e.undo && !e.undone ? `<button class="wine" onclick="gmDesfazer('${id}')">↩ Desfazer</button>` : ''}
+    </div>`).join('') : '<p class="muted">Log vazio.</p>'}
+    </div></div>`;
+  return h;
+}
+
+/* ---------- ações do Mestre ---------- */
+function gmAprovar(orderId){
+  const o = DB.orders[orderId]; if (!o || o.status !== 'pendente') return;
+  const buyer = DB.players[o.buyer]; const shop = DB.shops[o.shopId];
+  if (!buyer){ toast('Comprador não encontrado.'); return; }
+  if (round1(buyer.gold) < o.total){ toast(`${nomeDe(o.buyer)} não tem tibares suficientes (${fmtT(buyer.gold)} de ${fmtT(o.total)}).`); return; }
+  const entry = shop && shop.items ? shop.items[o.itemId] : null;
+  if (entry && entry.stock != null && +entry.stock < o.qty){ toast('Estoque insuficiente pra aprovar.'); return; }
+  const upd = {};
+  upd['orders/' + orderId + '/status'] = 'aprovado';
+  upd['orders/' + orderId + '/decidedBy'] = 'mestre';
+  upd['orders/' + orderId + '/decidedAt'] = agora();
+  upd['players/' + o.buyer + '/gold'] = round1(buyer.gold - o.total);
+  const inv = Object.assign({}, buyer.inv || {});
+  inv[o.itemId] = (inv[o.itemId] || 0) + o.qty;
+  upd['players/' + o.buyer + '/inv'] = inv;
+  if (entry && entry.stock != null) upd['shops/' + o.shopId + '/items/' + o.itemId + '/stock'] = +entry.stock - o.qty;
+  db.ref().update(upd).then(() => {
+    pushLog('compra', 'mestre', `Compra aprovada: ${o.qty}× ${o.itemName} pra ${nomeDe(o.buyer)} por ${fmtT(o.total)} (${o.shopName}).`,
+      {kind:'compra', orderId, buyer:o.buyer, itemId:o.itemId, itemName:o.itemName, qty:o.qty, total:o.total, shopId:o.shopId});
+    toast('Pedido aprovado!');
+  });
+}
+function gmNegar(orderId){
+  const o = DB.orders[orderId]; if (!o || o.status !== 'pendente') return;
+  const upd = {};
+  upd['orders/' + orderId + '/status'] = 'negado';
+  upd['orders/' + orderId + '/decidedBy'] = 'mestre';
+  upd['orders/' + orderId + '/decidedAt'] = agora();
+  db.ref().update(upd).then(() => {
+    pushLog('negacao', 'mestre', `Pedido negado pelo Mestre: ${o.qty}× ${o.itemName} de ${nomeDe(o.buyer)} (${o.shopName}, ${fmtT(o.total)}). Nada foi debitado.`, null);
+    toast('Pedido negado.');
+  });
+}
+function gmSalvarVila(){
+  const before = {phase:DB.state.phase || 'calma', activeShop:DB.state.activeShop || null};
+  const after = {phase:$('gmPhase').value, activeShop:$('gmShopSel').value || null};
+  if (before.phase === after.phase && before.activeShop === after.activeShop){ toast('Nada mudou.'); return; }
+  if (document.activeElement) document.activeElement.blur();
+  db.ref('state').set(after).then(() => {
+    pushLog('edicao', 'mestre', `Vila: clima ${before.phase} → ${after.phase}; loja liberada: ${before.activeShop ? (DB.shops[before.activeShop] || {}).name || before.activeShop : 'nenhuma'} → ${after.activeShop ? (DB.shops[after.activeShop] || {}).name || after.activeShop : 'nenhuma'}.`,
+      {kind:'global', before});
+    toast('Vila atualizada.');
+  });
+}
+function gmSalvarAtitude(shopId){
+  const s = DB.shops[shopId]; if (!s) return;
+  const val = Math.max(0, Math.min(100, Math.floor(+$('att-' + shopId).value || 0)));
+  const before = s.attitude ?? 50;
+  if (val === before){ toast('Nada mudou.'); return; }
+  db.ref('shops/' + shopId + '/attitude').set(val).then(() => {
+    pushLog('edicao', 'mestre', `Atitude de ${s.vendor} (${s.name}): ${before} → ${val}.`, {kind:'atitude', shopId, before});
+    toast('Atitude salva.');
+  });
+}
+function gmSalvarSaldo(pid){
+  const p = DB.players[pid]; if (!p) return;
+  const val = round1(+$('gold-' + pid).value || 0);
+  const before = round1(p.gold);
+  if (val === before){ toast('Nada mudou.'); return; }
+  db.ref('players/' + pid + '/gold').set(val).then(() => {
+    pushLog('edicao', 'mestre', `Saldo de ${nomeDe(pid)} ajustado: ${fmtT(before)} → ${fmtT(val)}.`, {kind:'ajuste_saldo', player:pid, before});
+    toast('Saldo salvo.');
+  });
+}
+function gmSalvarMetaLoja(shopId){
+  const upd = {
+    name: $('shop-name-' + shopId).value.trim(),
+    vendor: $('shop-vendor-' + shopId).value.trim(),
+    quote: $('shop-quote-' + shopId).value.trim()
+  };
+  if (!upd.name){ toast('A loja precisa de um nome.'); return; }
+  db.ref('shops/' + shopId).update(upd).then(() => {
+    pushLog('edicao', 'mestre', `Dados da loja ${upd.name} editados.`, null);
+    toast('Loja salva.');
+  });
+}
+function gmExcluirLoja(shopId){
+  const s = DB.shops[shopId]; if (!s) return;
+  if (!confirm(`Excluir a loja "${s.name}"? Os itens voltam pro catálogo (continuam lá), só a loja some.`)) return;
+  const upd = {};
+  upd['shops/' + shopId] = null;
+  if (DB.state.activeShop === shopId) upd['state/activeShop'] = null;
+  db.ref().update(upd).then(() => {
+    pushLog('edicao', 'mestre', `Loja ${s.name} excluída.`, null);
+    toast('Loja excluída.');
+  });
+}
+function gmSalvarItemLoja(shopId, itemId){
+  const s = DB.shops[shopId]; const old = (s.items || {})[itemId] || {};
+  const stkRaw = $('stk-' + shopId + '-' + itemId).value;
+  const prcRaw = $('prc-' + shopId + '-' + itemId).value;
+  const entry = {stock: stkRaw === '' ? null : Math.max(0, Math.floor(+stkRaw)), war: +$('war-' + shopId + '-' + itemId).value ? 1 : 0};
+  if (prcRaw !== '') entry.price = round1(+prcRaw);
+  db.ref('shops/' + shopId + '/items/' + itemId).set(entry).then(() => {
+    const cat = DB.catalog[itemId] || {name:itemId};
+    const undo = (old.stock ?? null) !== entry.stock ? {kind:'estoque', shopId, itemId, before:(old.stock ?? null)} : null;
+    pushLog('edicao', 'mestre', `Item ${cat.name} em ${s.name}: estoque ${old.stock == null ? '∞' : old.stock} → ${entry.stock == null ? '∞' : entry.stock}${prcRaw !== '' ? ', preço da loja ' + fmtT(entry.price) : ''}.`, undo);
+    toast('Item da loja salvo.');
+  });
+}
+function gmRemoverItemLoja(shopId, itemId){
+  const s = DB.shops[shopId]; const old = (s.items || {})[itemId]; if (!old) return;
+  const cat = DB.catalog[itemId] || {name:itemId};
+  db.ref('shops/' + shopId + '/items/' + itemId).remove().then(() => {
+    pushLog('edicao', 'mestre', `${cat.name} retirado de ${s.name}.`, {kind:'restaurar_item_loja', shopId, itemId, entry:old});
+    toast('Item retirado da loja.');
+  });
+}
+function gmAdicionarItemLoja(shopId){
+  const itemId = $('add-' + shopId).value; if (!itemId) return;
+  const s = DB.shops[shopId]; const cat = DB.catalog[itemId];
+  db.ref('shops/' + shopId + '/items/' + itemId).set({stock:null, war:0}).then(() => {
+    pushLog('edicao', 'mestre', `${cat.name} adicionado a ${s.name} (estoque infinito até editar).`, null);
+    toast('Item adicionado — ajuste o estoque na linha dele.');
+  });
+}
+function gmCriarLoja(){
+  const name = $('ns-name').value.trim();
+  if (!name){ toast('Dê um nome pra loja.'); return; }
+  let id = slugify(name) || ('loja-' + agora());
+  let base = id, n = 2;
+  while (DB.shops[id]){ id = base + '-' + n; n++; }
+  const loja = {name, vendor:$('ns-vendor').value.trim() || 'Vendedor', quote:$('ns-quote').value.trim(),
+    attitude:Math.max(0, Math.min(100, Math.floor(+$('ns-att').value || 50))), items:{}};
+  db.ref('shops/' + id).set(loja).then(() => {
+    pushLog('edicao', 'mestre', `Loja nova criada: ${name} (${loja.vendor}).`, null);
+    toast('Loja criada! Monte os itens dela pelo catálogo.');
+  });
+}
+function gmSalvarCatalogo(){
+  const id = slugify($('nc-id').value);
+  const name = $('nc-name').value.trim();
+  const price = round1(+$('nc-price').value || 0);
+  if (!id || !name){ toast('Item precisa de id e nome.'); return; }
+  const item = {name, icon:$('nc-icon').value.trim() || '❔', cat:$('nc-cat').value.trim() || 'Diversos', price, desc:$('nc-desc').value.trim()};
+  const existia = !!DB.catalog[id];
+  db.ref('catalog/' + id).set(item).then(() => {
+    pushLog('edicao', 'mestre', `Catálogo: item ${existia ? 'editado' : 'novo'} — ${name} (${fmtT(price)}).`, null);
+    toast(existia ? 'Item atualizado.' : 'Item cadastrado!');
+  });
+}
+function gmEditarCatalogo(id){
+  const c = DB.catalog[id]; if (!c) return;
+  $('nc-id').value = id; $('nc-name').value = c.name || ''; $('nc-icon').value = c.icon || '';
+  $('nc-cat').value = c.cat || ''; $('nc-price').value = c.price ?? ''; $('nc-desc').value = c.desc || '';
+  window.scrollTo({top:0, behavior:'smooth'});
+  toast('Editando ' + c.name + ' — ajuste e salve.');
+}
+
+/* ---------- desfazer (só do Mestre, direto na linha do log) ---------- */
+function gmDesfazer(logId){
+  const e = DB.log[logId];
+  if (!e || !e.undo || e.undone){ toast('Essa linha não pode (mais) ser desfeita.'); return; }
+  const u = e.undo; const upd = {};
+  const invDe = pid => Object.assign({}, (DB.players[pid] || {}).inv || {});
+  if (u.kind === 'compra'){
+    const buyer = DB.players[u.buyer]; if (!buyer){ toast('Comprador não existe mais.'); return; }
+    upd['players/' + u.buyer + '/gold'] = round1((+buyer.gold || 0) + u.total);
+    const inv = invDe(u.buyer);
+    inv[u.itemId] = Math.max(0, (inv[u.itemId] || 0) - u.qty);
+    if (!inv[u.itemId]) delete inv[u.itemId];
+    upd['players/' + u.buyer + '/inv'] = inv;
+    const shop = DB.shops[u.shopId]; const entry = shop && shop.items ? shop.items[u.itemId] : null;
+    if (entry && entry.stock != null) upd['shops/' + u.shopId + '/items/' + u.itemId + '/stock'] = +entry.stock + u.qty;
+    upd['orders/' + u.orderId + '/status'] = 'desfeita';
+  } else if (u.kind === 'venda'){
+    const seller = DB.players[u.seller]; if (!seller){ toast('Vendedor não existe mais.'); return; }
+    upd['players/' + u.seller + '/gold'] = round1((+seller.gold || 0) - u.total);
+    const inv = invDe(u.seller);
+    inv[u.itemId] = (inv[u.itemId] || 0) + u.qty;
+    upd['players/' + u.seller + '/inv'] = inv;
+  } else if (u.kind === 'transf_item'){
+    const alvo = DB.players[u.to]; const origem = DB.players[u.from];
+    if (!alvo || !origem){ toast('Personagem não existe mais.'); return; }
+    const invTo = invDe(u.to); const invFrom = invDe(u.from);
+    const volta = Math.min(u.qty, invTo[u.itemId] || 0);
+    invTo[u.itemId] = (invTo[u.itemId] || 0) - volta;
+    if (!invTo[u.itemId]) delete invTo[u.itemId];
+    invFrom[u.itemId] = (invFrom[u.itemId] || 0) + volta;
+    upd['players/' + u.to + '/inv'] = invTo;
+    upd['players/' + u.from + '/inv'] = invFrom;
+  } else if (u.kind === 'transf_gold'){
+    const alvo = DB.players[u.to]; const origem = DB.players[u.from];
+    if (!alvo || !origem){ toast('Personagem não existe mais.'); return; }
+    upd['players/' + u.to + '/gold'] = round1((+alvo.gold || 0) - u.amount);
+    upd['players/' + u.from + '/gold'] = round1((+origem.gold || 0) + u.amount);
+  } else if (u.kind === 'ajuste_saldo'){
+    upd['players/' + u.player + '/gold'] = u.before;
+  } else if (u.kind === 'estoque'){
+    upd['shops/' + u.shopId + '/items/' + u.itemId + '/stock'] = u.before;
+  } else if (u.kind === 'atitude'){
+    upd['shops/' + u.shopId + '/attitude'] = u.before;
+  } else if (u.kind === 'global'){
+    upd['state/phase'] = u.before.phase;
+    upd['state/activeShop'] = u.before.activeShop;
+  } else if (u.kind === 'restaurar_item_loja'){
+    upd['shops/' + u.shopId + '/items/' + u.itemId] = u.entry;
+  } else { toast('Tipo de ação sem desfazer.'); return; }
+  upd['log/' + logId + '/undone'] = true;
+  db.ref().update(upd).then(() => {
+    pushLog('desfazer', 'mestre', 'Desfeito pelo Mestre: ' + e.texto, null);
+    toast('Desfeito!');
+  });
+}
+
+/* ---------- relatório da sessão (.txt) ---------- */
+function gmExportar(){
+  const linhas = [];
+  linhas.push('MERCADO DO MANTO BRANCO — RELATÓRIO DA SESSÃO');
+  linhas.push('Gerado em ' + dataHora(agora()) + ' · Clima da vila: ' + (DB.state.phase || 'calma'));
+  linhas.push('');
+  linhas.push('== SALDOS ATUAIS ==');
+  CHARACTERS.forEach(c => {
+    const p = DB.players[c.id]; if (!p) return;
+    const nItens = Object.values(p.inv || {}).reduce((a, b) => a + b, 0);
+    linhas.push(`${c.name}: ${fmtT(p.gold)} · ${nItens} itens no inventário`);
+  });
+  const orders = Object.values(DB.orders).sort((a, b) => a.ts - b.ts);
+  linhas.push('');
+  linhas.push('== PEDIDOS ==');
+  if (!orders.length) linhas.push('(nenhum pedido)');
+  orders.forEach(o => linhas.push(`[${o.status}] ${dataHora(o.ts)} — ${nomeDe(o.buyer)}: ${o.qty}× ${o.itemName} em ${o.shopName} por ${fmtT(o.total)}`));
+  const por = tipo => Object.values(DB.log).filter(e => e.tipo === tipo).sort((a, b) => a.ts - b.ts);
+  const secao = (titulo, tipo) => {
+    linhas.push(''); linhas.push('== ' + titulo + ' ==');
+    const arr = por(tipo);
+    if (!arr.length) linhas.push('(nada)');
+    arr.forEach(e => linhas.push(`${dataHora(e.ts)} — ${e.texto}${e.undone ? ' [DESFEITO]' : ''}`));
+  };
+  secao('TRANSFERÊNCIAS', 'transferencia');
+  secao('VENDAS', 'venda');
+  secao('NEGAÇÕES', 'negacao');
+  secao('COMPRAS APROVADAS', 'compra');
+  linhas.push('');
+  linhas.push('== LOG COMPLETO ==');
+  Object.values(DB.log).sort((a, b) => a.ts - b.ts).forEach(e =>
+    linhas.push(`${dataHora(e.ts)} · ${nomeDe(e.ator)} · [${e.tipo}] ${e.texto}${e.undone ? ' [DESFEITO]' : ''}`));
+  const blob = new Blob([linhas.join('\n')], {type:'text/plain;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'relatorio-mercado-' + new Date().toISOString().slice(0, 10) + '.txt';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast('Relatório baixado!');
+}
+</script>
+</body>
+</html>
