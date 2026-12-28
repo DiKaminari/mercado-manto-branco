@@ -335,7 +335,7 @@ const fmt = n => { const v = round1(n); return (v % 1 === 0 ? String(v) : v.toFi
 const fmtT = n => fmt(n) + ' tibares';
 /* Ícones gerados (pasta icones/, WebP transparente 256px). Item fora do mapa cai no emoji do catálogo.
    Item personalizado de jogador: basta gerar icones/<id>.webp e acrescentar o id aqui. */
-const ICONS = new Set(['racao','refeicao','vinho-comum','vinho-fino','aguardente','cantil','tocha','corda','saco-dormir','mochila','oleo','kit-medico','pocao-menor','antidoto','erva-marah','martelo','pa','cadeado','flechas','virotes','cargas','adaga','sal','mula','sela','mapa-colinas','perfume','espada-longa','machado-guerra','escudo','cota','reparo','ferradura','perfume-lotus','oleo-banho','frasco-sono','antidoto-s','semente-rara']);
+const ICONS = new Set(['racao','refeicao','vinho-comum','vinho-fino','aguardente','cantil','tocha','corda','saco-dormir','mochila','oleo','kit-medico','pocao-menor','antidoto','erva-marah','martelo','pa','cadeado','flechas','virotes','cargas','adaga','sal','mula','sela','mapa-colinas','perfume','espada-longa','machado-guerra','escudo','cota','reparo','ferradura','perfume-lotus','oleo-banho','frasco-sono','antidoto-s','semente-rara','bordao-obsidiana']);
 function iconeHTML(id, cat){
   if (ICONS.has(id)) return `<img class="icimg" src="icones/${id}.webp" alt="${esc(cat.name)}" loading="lazy">`;
   return `<span class="ic">${esc(cat.icon || '❔')}</span>`;
