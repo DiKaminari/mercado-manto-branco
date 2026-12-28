@@ -221,6 +221,21 @@
   <p class="muted">"Definir qtd" troca o total dela pelo valor do campo; "Transferir" move essa quantidade pra outra personagem. Tudo fica no log e pode ser desfeito.</p>
 </dialog>
 
+<!-- ============ DIÁLOGO: boas-vindas do Dragon (visitante) ============ -->
+<dialog id="dlgDragon">
+  <h3>🐉 Salve, Dragon!</h3>
+  <div style="line-height:1.55;">
+    <p>Aqui é o <b>Diego</b>. Primeiro de tudo: <b>obrigado</b>. O presente que você deu pra Pandy no Minecraft fez ela feliz de um jeito que eu não via há tempos — e isso, pra mim, vale mais do que o presente. De coração: obrigado. 🙏</p>
+    <p>Esse sistema aqui é um projeto meu com a <b>Morgana</b> (minha IA e parceira de mesa): é a central da minha mesa de RPG de Tormenta20 — inventários, lojas, moedas e negociações dos jogadores, tudo ao vivo. Você disse que curtiu a ideia, então fiz questão de te mostrar por dentro.</p>
+    <p>Criei esse perfil de <b>visitante</b> pra você: dá pra ver <b>tudo</b> — a visão dos jogadores e a visão do mestre — mas sem mexer em nada, pra não bagunçar a campanha deles. 😄</p>
+    <p>Fica à vontade pra fuçar cada cantinho. E de novo: obrigado por fazer minha esposa sorrir.</p>
+    <p style="text-align:right;">— Diego<br><span class="muted">(e a Morgana, que construiu isso aqui comigo)</span></p>
+  </div>
+  <div class="dlgbtns">
+    <button onclick="fechar('dlgDragon')">Explorar o sistema</button>
+  </div>
+</dialog>
+
 <!-- ============ DIÁLOGO: conta ============ -->
 <dialog id="dlgConta">
   <h3>Minha conta</h3>
@@ -270,7 +285,8 @@ const CHARACTERS = [
   {id:'evelynn', name:'Evelynn', cls:'Qareen · Arcanista 7',  gold:352,  img:'personagens/evelynn-sem-fundo.png', video:'personagens/evelynn-loop-alpha.webm'},
   {id:'viper',   name:'Viper',   cls:'Medusa · Ladina 7',     gold:151,  img:'personagens/viper-sem-fundo.png',   video:'personagens/viper-loop-alpha.webm'},
   {id:'elisya',  name:'Elisya',  cls:'Moreau · Barda 7',      gold:724,  img:'personagens/elisya-sem-fundo.png',  video:'personagens/elisya-loop-alpha.webm'},
-  {id:'yuna',    name:'Yuna',    cls:'Eiradaan · Druida 7',   gold:4000, img:'personagens/yuna-sem-fundo.png',    video:'personagens/yuna-loop-alpha.webm'}
+  {id:'yuna',    name:'Yuna',    cls:'Eiradaan · Druida 7',   gold:4000, img:'personagens/yuna-sem-fundo.png',    video:'personagens/yuna-loop-alpha.webm'},
+  {id:'dragon',  name:'Dragon',  cls:'Visitante de honra',    gold:0,    img:'', video:null}
 ];
 const GROUP_VIDEO = 'personagens/grupo-sentado.mp4';
 
@@ -343,6 +359,8 @@ const db = firebase.database();
 
 let ME = null;          // id da personagem logada ('evelynn'...) ou 'mestre'
 let IS_GM = false;
+let SOU_VISITANTE = false;   // perfil do Dragon: vê tudo, não mexe em nada
+let dragonMsgVista = false;
 let DB = null;          // espelho local do banco inteiro
 let abaAtual = 'inventario';
 let vendoPersonagem = null;  // aba Personagens: quem está sendo vista
@@ -464,6 +482,7 @@ auth.onAuthStateChanged(user => {
   }
   ME = (user.email || '').split('@')[0];
   IS_GM = (ME === 'mestre');
+  SOU_VISITANTE = (ME === 'dragon');
   $('telaLogin').style.display = 'none';
   $('telaApp').style.display = 'block';
   abaAtual = IS_GM ? 'mestre' : 'inventario';
@@ -488,11 +507,11 @@ function render(){
   cb.id = 'climaBar';
   /* abas */
   const mercadoAberto = !!DB.state.activeShop && !!DB.shops[DB.state.activeShop];
-  const abas = [{id:'inventario', nome: IS_GM ? '⚖ Inventários' : '⚖ Meu Inventário'}];
-  if (!IS_GM) abas.push({id:'personagens', nome:'👥 Personagens'});
+  const abas = [{id:'inventario', nome: IS_GM ? '⚖ Inventários' : SOU_VISITANTE ? '👁 Inventários' : '⚖ Meu Inventário'}];
+  if (!IS_GM && !SOU_VISITANTE) abas.push({id:'personagens', nome:'👥 Personagens'});
   if (mercadoAberto) abas.push({id:'mercado', nome:'🏺 Mercado'});
   abas.push({id:'grupo', nome:'🔥 Grupo'});
-  if (IS_GM) abas.push({id:'mestre', nome:'♜ Painel do Mestre'});
+  if (IS_GM || SOU_VISITANTE) abas.push({id:'mestre', nome:'♜ Painel do Mestre'});
   if (!abas.find(a => a.id === abaAtual)) abaAtual = abas[0].id;
   $('abas').innerHTML = abas.map(a =>
     `<button class="${a.id === abaAtual ? 'ativa' : ''}" data-aba="${a.id}">${a.nome}</button>`).join('')
@@ -504,12 +523,23 @@ function render(){
   if (ae && $('conteudo').contains(ae) && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) return;
   /* conteúdo */
   const c = $('conteudo');
-  if (abaAtual === 'inventario') c.innerHTML = IS_GM ? telaInventarioMestre() : telaInventario(ME, false);
+  if (abaAtual === 'inventario') c.innerHTML = IS_GM ? telaInventarioMestre() : SOU_VISITANTE ? telaPersonagens() : telaInventario(ME, false);
   else if (abaAtual === 'personagens') c.innerHTML = telaPersonagens();
   else if (abaAtual === 'mercado') c.innerHTML = telaMercado();
   else if (abaAtual === 'grupo') c.innerHTML = telaGrupo();
   else if (abaAtual === 'mestre') c.innerHTML = telaMestre();
   ligarBotoes();
+  /* Visitante (Dragon): vê tudo, não mexe em nada — trava todos os controles da tela,
+     menos os botões de trocar a personagem em exibição. */
+  if (SOU_VISITANTE){
+    document.querySelectorAll('#conteudo button, #conteudo input, #conteudo select, #conteudo textarea').forEach(el => {
+      if (!el.hasAttribute('data-ver')) el.disabled = true;
+    });
+    if (!dragonMsgVista){
+      dragonMsgVista = true;
+      setTimeout(() => { const d = $('dlgDragon'); if (d && !d.open) d.showModal(); }, 400);
+    }
+  }
 }
 
 function midiaPersonagem(c, altura){
@@ -600,8 +630,8 @@ function gmTabAdicionar(){
 
 /* ---------- Personagens (somente leitura) ---------- */
 function telaPersonagens(){
-  const outras = CHARACTERS.filter(c => c.id !== ME);
-  if (!vendoPersonagem || vendoPersonagem === ME || !DB.players[vendoPersonagem]) vendoPersonagem = outras[0].id;
+  const outras = CHARACTERS.filter(c => c.id !== ME && c.id !== 'dragon');
+  if (!vendoPersonagem || vendoPersonagem === ME || vendoPersonagem === 'dragon' || !DB.players[vendoPersonagem]) vendoPersonagem = outras[0].id;
   const botoes = outras.map(c => `<button class="ghost" data-ver="${c.id}" style="${c.id === vendoPersonagem ? 'border-color:var(--gold); color:var(--gold);' : ''}">${esc(c.name)}</button>`).join(' ');
   return `<div style="margin-bottom:12px; display:flex; gap:8px; flex-wrap:wrap;">${botoes}</div>` + telaInventario(vendoPersonagem, true);
 }
@@ -663,10 +693,13 @@ function ligarBotoes(){
     else abrirItemInv(el.dataset.item);
   });
   document.querySelectorAll('#conteudo [data-ver]').forEach(el => el.onclick = () => { vendoPersonagem = el.dataset.ver; render(); });
-  document.querySelectorAll('#conteudo [data-shop]').forEach(el => el.onclick = () => abrirItemLoja(el.dataset.shop, el.dataset.entry));
+  document.querySelectorAll('#conteudo [data-shop]').forEach(el => el.onclick = () => {
+    if (SOU_VISITANTE){ toast('Modo visitante: só visualização 💜'); return; }
+    abrirItemLoja(el.dataset.shop, el.dataset.entry);
+  });
   const bg = $('btnDarGold'); if (bg) bg.onclick = abrirDarGold;
 }
-function outrasPersonagens(){ return CHARACTERS.filter(c => c.id !== ME); }
+function outrasPersonagens(){ return CHARACTERS.filter(c => c.id !== ME && c.id !== 'dragon'); }
 
 function abrirItemInv(itemId){
   const cat = DB.catalog[itemId]; if (!cat) return;
@@ -1179,7 +1212,7 @@ function abrirItemGM(dono, itemId){
     <div class="kv"><span>Preço de catálogo</span><b>${fmtT(cat.price)}</b></div>
     <p class="muted">${esc(cat.desc || '')}</p>`;
   $('gmQty').value = tenho; $('gmQty').max = '';
-  $('gmTo').innerHTML = CHARACTERS.filter(c => c.id !== dono).map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  $('gmTo').innerHTML = CHARACTERS.filter(c => c.id !== dono && c.id !== 'dragon').map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
   $('dlgGm').showModal();
 }
 function gmItemDefinir(){
