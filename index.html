@@ -34,7 +34,7 @@
   header.topo .sub{font-size:11px; color:var(--paper-dim); letter-spacing:2px; margin-top:3px;}
   #climaBar{text-align:center; font-family:Georgia,serif; font-style:italic; font-size:13px; color:var(--gold-pale); padding:7px 10px; border-bottom:1px dashed #4a3820;}
   #climaBar.guerra{color:#ff9a86;}
-  main{max-width:1080px; margin:0 auto; padding:14px 12px 40px;}
+  main{max-width:1280px; margin:0 auto; padding:14px 12px 40px;}
   .card{background:linear-gradient(165deg,var(--panel2),var(--panel)); border:1px solid var(--gold-dim); border-radius:8px; padding:14px; box-shadow:inset 0 0 40px rgba(0,0,0,.55), 0 2px 10px rgba(0,0,0,.5);}
   button{
     font-family:Verdana,sans-serif; font-size:13px; cursor:pointer; color:#171008;
@@ -66,8 +66,10 @@
   nav.abas button.conta{background:transparent; border-color:#4a3820; color:var(--paper-dim); font-family:Verdana,sans-serif; font-size:12px;}
   /* ---------- layout personagem + grade ---------- */
   .layout{display:flex; gap:14px; align-items:flex-start;}
-  .charpanel{width:230px; flex:none; text-align:center;}
-  .charpanel .moldura{position:relative; border:1px solid var(--gold-dim); border-radius:8px; overflow:hidden; background:radial-gradient(ellipse at 50% 20%, #2b1620, #0b0609 75%); min-height:280px; display:flex; align-items:flex-end; justify-content:center;}
+  .charpanel{width:330px; flex:none; text-align:center;}
+  .charpanel .moldura{position:relative; border:1px solid var(--gold-dim); border-radius:8px; overflow:hidden; background:radial-gradient(ellipse at 50% 20%, #2b1620, #0b0609 75%); min-height:500px; display:flex; align-items:flex-end; justify-content:center;}
+  .coin{display:inline-block; width:.95em; height:.95em; border-radius:50%; background:radial-gradient(circle at 35% 30%, #ffe9a8, #e8c15a 55%, #a87e1e); border:1px solid #7a5c10; vertical-align:-.12em; margin-right:.3em; position:relative;}
+  .coin::after{content:'T'; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:Georgia,serif; font-weight:bold; font-size:.56em; color:#6e5205;}
   .charpanel .moldura img,.charpanel .moldura video{width:100%; height:100%; object-fit:contain; display:block;}
   .charpanel .moldura video{position:absolute; inset:0;}
   .charpanel h3{margin:9px 0 1px; font-size:20px; color:var(--gold-pale); letter-spacing:1px;}
@@ -113,6 +115,7 @@
   @media (max-width:720px){
     .layout{flex-direction:column;}
     .charpanel{width:100%; max-width:300px; margin:0 auto;}
+    .charpanel .moldura{min-height:330px;}
     .grid{grid-template-columns:repeat(auto-fill,minmax(64px,1fr));}
   }
 </style>
@@ -463,13 +466,13 @@ function midiaPersonagem(c, altura){
   const media = c.video
     ? `<video src="${esc(c.video)}" autoplay muted loop playsinline onerror="var i=document.createElement('img');i.src='${esc(c.img)}';i.alt='${alt}';this.replaceWith(i)"></video>`
     : `<img src="${esc(c.img)}" alt="${alt}" onerror="this.style.display='none'">`;
-  return `<div class="moldura" style="min-height:${altura || 280}px">${media}</div>`;
+  return `<div class="moldura"${altura ? ` style="min-height:${altura}px"` : ''}>${media}</div>`;
 }
 function painelPersonagem(id){
   const c = charById(id), p = DB.players[id] || {gold:0};
   return `<div class="charpanel">${midiaPersonagem(c)}
     <h3>${esc(c.name)}</h3><div class="cls">${esc(c.cls)}</div>
-    <div class="bolsa">🪙 ${fmtT(p.gold)}</div></div>`;
+    <div class="bolsa"><span class="coin"></span>${fmtT(p.gold)}</div></div>`;
 }
 function gradeInventario(inv, clicavel){
   const itens = Object.keys(inv || {}).filter(k => inv[k] > 0);
@@ -495,7 +498,7 @@ function telaInventario(id, leitura){
       <p class="secao-t">${leitura ? 'Inventário de ' + esc(nomeDe(id)) : 'Meu Inventário'}</p>
       ${gradeInventario(p.inv, !leitura)}
       ${leitura ? '' : `<div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
-        <button id="btnDarGold">🪙 Dar tibares</button>
+        <button id="btnDarGold"><span class="coin"></span>Dar tibares</button>
         <span class="muted" style="align-self:center">Toque num item pra vender ou enviar pra alguém. Venda paga ${Math.round(SELL_RATE * 100)}% do preço de catálogo, direto na sua bolsa.</span>
       </div>`}
     </div>
@@ -560,7 +563,7 @@ function telaGrupo(){
   return `<div class="card">
     <p class="secao-t">Descanso longo — o grupo junto</p>
     <video class="grupo-video" src="${GROUP_VIDEO}" autoplay muted loop playsinline></video>
-    <div class="bolsa" style="margin-bottom:12px">🪙 Juntando todas as bolsas: ${fmtT(total)}</div>
+    <div class="bolsa" style="margin-bottom:12px"><span class="coin"></span>Juntando todas as bolsas: ${fmtT(total)}</div>
     ${gradeInventario(combinado, false)}
     <p class="muted" style="margin-top:10px">Visão de descanso: tudo que o grupo carrega, somado. Cada bolsa continua sendo de cada uma — nada aqui é caixa comum.</p>
   </div>`;
