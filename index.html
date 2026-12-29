@@ -149,10 +149,13 @@ main.mesa-wide{max-width:none;padding:10px 10px 18px;}
 .dados-bar{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;align-items:center;}
 .dado-chip{border:1px solid #8a6f3a;background:#241a0e;border-radius:16px;padding:8px 15px;cursor:pointer;font-weight:700;color:inherit;font-size:.98rem;}
 .dado-chip:hover{background:#3a2a12;}
-.chat-envio{display:flex;gap:8px;margin-top:10px;}
-.chat-envio input[type=text]{flex:1;height:52px;font-size:16px;padding:10px 14px;border-radius:9px;}
-.chat-envio select{height:52px;font-size:.95rem;}
-.chat-envio button{height:52px;padding:0 22px;font-size:1rem;font-weight:700;border-radius:9px;}
+.chat-envio{display:flex;gap:8px;margin-top:8px;}
+.chat-envio input[type=text]{flex:1 1 auto;min-width:0;width:auto;height:52px;font-size:16px;padding:10px 14px;border-radius:9px;}
+.chat-envio button{flex:0 0 auto;height:52px;padding:0 22px;font-size:1rem;font-weight:700;border-radius:9px;}
+.chat-alvo{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.9rem;}
+.chat-alvo select{height:40px;width:auto;max-width:200px;font-size:.95rem;}
+.dados-anim-label{display:inline-flex;align-items:center;gap:7px;margin-left:auto;font-size:.85rem;white-space:nowrap;cursor:pointer;}
+.dados-anim-label input{width:19px;height:19px;accent-color:#c9a227;}
 #dadoAnim{position:fixed;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;z-index:60;}
 #dadoAnim .palco{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:90vw;}
 .dado-anim{width:64px;height:64px;border-radius:12px;background:linear-gradient(145deg,#3a2a12,#1c130a);border:2px solid #c9a227;color:#f3d27a;display:flex;align-items:center;justify-content:center;font-size:1.7rem;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.6);animation:tombo .12s infinite alternate ease-in-out;}
@@ -786,13 +789,16 @@ function telaMesa(){
         ${[4,6,8,10,12,20,100].map(f => `<button type="button" class="dado-chip" data-dado="${f}">d${f}</button>`).join('')}
         <input type="text" id="exprDado" placeholder="2d6+3" style="width:86px;">
         <button type="button" onclick="rolarDoInput()">🎲 Rolar</button>
-        <label style="margin-left:auto; font-size:.82rem;"><input type="checkbox" id="chkDadosAnim" ${dadosAnimados ? 'checked' : ''} onchange="alternarDadosAnim(this.checked)"> dados rolando na tela</label>
+        <label class="dados-anim-label"><input type="checkbox" id="chkDadosAnim" ${dadosAnimados ? 'checked' : ''} onchange="alternarDadosAnim(this.checked)"> dados rolando na tela</label>
       </div>
       <p class="secao-t" style="margin:12px 0 0;">✍️ Escrever na mesa</p>
       <div class="chat-envio">
-        <select id="chatPara">${alvos}</select>
         <input type="text" id="chatTexto" placeholder="Escreva aqui sua mensagem… (Enter envia · /r 1d20+5 rola)" maxlength="500">
         <button type="button" onclick="enviarChat()">Enviar</button>
+      </div>
+      <div class="chat-alvo">
+        <span>Para:</span>
+        <select id="chatPara">${alvos}</select>
       </div>
       <p class="muted" style="margin-top:6px;">Comandos: <b>/r 1d20+5</b> ou <b>/rol 2d6 Dano</b> rolam no chat. 🔒 = sussurro (só você, o alvo e o Mestre veem).</p>
     </div>
