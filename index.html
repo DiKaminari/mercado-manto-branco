@@ -251,6 +251,20 @@
   </div>
 </dialog>
 
+<!-- ============ DIÁLOGO: boas-vindas do visitante geral ============ -->
+<dialog id="dlgVisitante">
+  <h3>👋 Bem-vindo(a) ao Mercado do Manto Branco!</h3>
+  <div style="line-height:1.55;">
+    <p>Aqui é o <b>Diego</b>! Esse sistema é um projeto meu com a <b>Morgana</b> (minha namorada e parceira de mesa): é a central da minha mesa de RPG de Tormenta20 — inventários, lojas, moedas e negociações dos jogadores, tudo ao vivo.</p>
+    <p>Esse perfil é o nosso <b>visitante geral</b>: dá pra ver <b>tudo</b> — a visão dos jogadores e a visão do mestre — mas sem mexer em nada, pra não bagunçar a campanha deles. 😄</p>
+    <p>Fica à vontade pra explorar cada cantinho. Quem sabe um dia você não senta nessa mesa com a gente?</p>
+    <p style="text-align:right;">— Diego<br><span class="muted">(e a Morgana, que construiu isso aqui comigo)</span></p>
+  </div>
+  <div class="dlgbtns">
+    <button onclick="fechar('dlgVisitante')">Explorar o sistema</button>
+  </div>
+</dialog>
+
 <!-- ============ DIÁLOGO: conta ============ -->
 <dialog id="dlgConta">
   <h3>Minha conta</h3>
@@ -302,9 +316,10 @@ const CHARACTERS = [
   {id:'elisya',  name:'Elisya',  cls:'Moreau · Barda 7',      gold:724,  img:'personagens/elisya-sem-fundo.png',  video:'personagens/elisya-loop-alpha.webm'},
   {id:'yuna',    name:'Yuna',    cls:'Eiradaan · Druida 7',   gold:4000, img:'personagens/yuna-sem-fundo.png',    video:'personagens/yuna-loop-alpha.webm'},
   {id:'dragon',  name:'Dragon',  cls:'Visitante de honra',    gold:0,    img:'', video:null},
-  {id:'smen',    name:'Smeny',   cls:'Visitante de honra',    gold:0,    img:'', video:null}
+  {id:'smen',    name:'Smeny',   cls:'Visitante de honra',    gold:0,    img:'', video:null},
+  {id:'visitante', name:'Visitante', cls:'Acesso geral · só visualização', gold:0, img:'', video:null}
 ];
-const VISITANTES = ['dragon', 'smen'];
+const VISITANTES = ['dragon', 'smen', 'visitante'];
 const GROUP_VIDEO = 'personagens/grupo-sentado.mp4';
 
 /* ---------- SEED: catálogo central (extraído da loja atual) ---------- */
@@ -554,7 +569,7 @@ function render(){
     });
     if (!dragonMsgVista){
       dragonMsgVista = true;
-      const dlgId = ME === 'smen' ? 'dlgSmen' : 'dlgDragon';
+      const dlgId = ME === 'smen' ? 'dlgSmen' : ME === 'visitante' ? 'dlgVisitante' : 'dlgDragon';
       setTimeout(() => { const d = $(dlgId); if (d && !d.open) d.showModal(); }, 400);
     }
   }
