@@ -125,11 +125,19 @@
     .grid{grid-template-columns:repeat(auto-fill,minmax(64px,1fr));}
   }
 /* ===== MESA (Fase 2, passo 1): mapa reservado + chat + dados ===== */
-.mesa-grid{display:grid;grid-template-columns:1fr;gap:14px;}
-@media(min-width:920px){.mesa-grid{grid-template-columns:minmax(0,1fr) 350px;align-items:start;}}
-.mapa-reserva{aspect-ratio:4/3;border:2px dashed #6d5836;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:18px;background:repeating-linear-gradient(0deg,transparent,transparent 31px,rgba(190,160,90,.07) 32px),repeating-linear-gradient(90deg,transparent,transparent 31px,rgba(190,160,90,.07) 32px),rgba(0,0,0,.18);}
-.mapa-reserva .grande{font-size:2rem;}
-.chat-box{height:430px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:10px;background:rgba(0,0,0,.18);border:1px solid #4a3a22;border-radius:10px;}
+main.mesa-wide{max-width:none;padding:10px 10px 18px;}
+.mesa-grid{display:grid;grid-template-columns:1fr;gap:12px;}
+.mapa-col{display:flex;flex-direction:column;}
+.mapa-reserva{flex:1;height:38vh;min-height:240px;border:2px dashed #6d5836;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:18px;background:repeating-linear-gradient(0deg,transparent,transparent 31px,rgba(190,160,90,.07) 32px),repeating-linear-gradient(90deg,transparent,transparent 31px,rgba(190,160,90,.07) 32px),rgba(0,0,0,.18);}
+.mapa-reserva .grande{font-size:2.6rem;}
+.chat-col{display:flex;flex-direction:column;height:78vh;}
+.chat-box{flex:1;height:auto;min-height:160px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:10px;background:rgba(0,0,0,.18);border:1px solid #4a3a22;border-radius:10px;}
+@media(min-width:920px){
+  .mesa-grid{grid-template-columns:minmax(0,1fr) 400px;height:calc(100vh - 158px);min-height:540px;}
+  .mesa-grid>.card{height:100%;box-sizing:border-box;margin:0;}
+  .mapa-reserva{height:auto;min-height:0;}
+  .chat-col{height:100%;}
+}
 .msg{background:rgba(255,255,255,.04);border:1px solid rgba(190,160,90,.16);border-radius:8px;padding:7px 10px;}
 .msg .quem{font-weight:700;font-size:.82rem;}
 .msg .quando{float:right;font-size:.7rem;opacity:.55;}
@@ -139,10 +147,12 @@
 .dado-face.crit{border-color:#3fbf5a;color:#7de08d;}
 .dado-face.fumble{border-color:#bf3f3f;color:#e07d7d;}
 .dados-bar{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;align-items:center;}
-.dado-chip{border:1px solid #8a6f3a;background:#241a0e;border-radius:16px;padding:5px 12px;cursor:pointer;font-weight:700;color:inherit;}
+.dado-chip{border:1px solid #8a6f3a;background:#241a0e;border-radius:16px;padding:8px 15px;cursor:pointer;font-weight:700;color:inherit;font-size:.98rem;}
 .dado-chip:hover{background:#3a2a12;}
-.chat-envio{display:flex;gap:6px;margin-top:10px;}
-.chat-envio input[type=text]{flex:1;}
+.chat-envio{display:flex;gap:8px;margin-top:10px;}
+.chat-envio input[type=text]{flex:1;height:52px;font-size:16px;padding:10px 14px;border-radius:9px;}
+.chat-envio select{height:52px;font-size:.95rem;}
+.chat-envio button{height:52px;padding:0 22px;font-size:1rem;font-weight:700;border-radius:9px;}
 #dadoAnim{position:fixed;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;z-index:60;}
 #dadoAnim .palco{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:90vw;}
 .dado-anim{width:64px;height:64px;border-radius:12px;background:linear-gradient(145deg,#3a2a12,#1c130a);border:2px solid #c9a227;color:#f3d27a;display:flex;align-items:center;justify-content:center;font-size:1.7rem;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.6);animation:tombo .12s infinite alternate ease-in-out;}
@@ -587,6 +597,8 @@ function render(){
   if (ae && $('conteudo').contains(ae) && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) return;
   /* conteúdo */
   const c = $('conteudo');
+  const mainEl = document.querySelector('main');
+  if (mainEl) mainEl.classList.toggle('mesa-wide', abaAtual === 'mesa');
   const boxAntes = $('chatBox');
   if (boxAntes){ chatScrollSalvo = boxAntes.scrollTop; chatEstavaNoFim = (boxAntes.scrollHeight - boxAntes.scrollTop - boxAntes.clientHeight) < 48; }
   if (abaAtual === 'inventario') c.innerHTML = IS_GM ? telaInventarioMestre() : SOU_VISITANTE ? telaPersonagens() : telaInventario(ME, false);
@@ -763,11 +775,11 @@ function telaMesa(){
     ? `<option value="todos">Todos</option>` + CHARACTERS.filter(c => !VISITANTES.includes(c.id)).map(c => `<option value="${c.id}">🔒 ${esc(c.name)}</option>`).join('')
     : `<option value="todos">Todos</option><option value="mestre">🔒 Mestre</option>`;
   return `<div class="mesa-grid">
-    <div class="card">
+    <div class="card mapa-col">
       <p class="secao-t">🗺️ Tabuleiro</p>
       <div class="mapa-reserva"><div class="grande">🗺️</div><b>Área reservada pro tabuleiro</b><span>Aqui vai morar o mapa da mesa (Fase 3): grade, tokens, névoa de guerra e luz dinâmica.<br>Por enquanto, o mapa continua no Roll20 — mas a cadeira já tá guardada.</span></div>
     </div>
-    <div class="card">
+    <div class="card chat-col">
       <p class="secao-t">💬 Conversa da mesa ${IS_GM ? '<button class="ghost" style="float:right" onclick="limparChat()">🧹 Limpar</button>' : ''}</p>
       <div class="chat-box" id="chatBox">${corpo}</div>
       <div class="dados-bar">
@@ -776,9 +788,10 @@ function telaMesa(){
         <button type="button" onclick="rolarDoInput()">🎲 Rolar</button>
         <label style="margin-left:auto; font-size:.82rem;"><input type="checkbox" id="chkDadosAnim" ${dadosAnimados ? 'checked' : ''} onchange="alternarDadosAnim(this.checked)"> dados rolando na tela</label>
       </div>
+      <p class="secao-t" style="margin:12px 0 0;">✍️ Escrever na mesa</p>
       <div class="chat-envio">
         <select id="chatPara">${alvos}</select>
-        <input type="text" id="chatTexto" placeholder="Mensagem... ou /r 1d20+5 Percepção" maxlength="500">
+        <input type="text" id="chatTexto" placeholder="Escreva aqui sua mensagem… (Enter envia · /r 1d20+5 rola)" maxlength="500">
         <button type="button" onclick="enviarChat()">Enviar</button>
       </div>
       <p class="muted" style="margin-top:6px;">Comandos: <b>/r 1d20+5</b> ou <b>/rol 2d6 Dano</b> rolam no chat. 🔒 = sussurro (só você, o alvo e o Mestre veem).</p>
