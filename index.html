@@ -124,6 +124,31 @@
     .charpanel .moldura{min-height:330px;}
     .grid{grid-template-columns:repeat(auto-fill,minmax(64px,1fr));}
   }
+/* ===== MESA (Fase 2, passo 1): mapa reservado + chat + dados ===== */
+.mesa-grid{display:grid;grid-template-columns:1fr;gap:14px;}
+@media(min-width:920px){.mesa-grid{grid-template-columns:minmax(0,1fr) 350px;align-items:start;}}
+.mapa-reserva{aspect-ratio:4/3;border:2px dashed #6d5836;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:18px;background:repeating-linear-gradient(0deg,transparent,transparent 31px,rgba(190,160,90,.07) 32px),repeating-linear-gradient(90deg,transparent,transparent 31px,rgba(190,160,90,.07) 32px),rgba(0,0,0,.18);}
+.mapa-reserva .grande{font-size:2rem;}
+.chat-box{height:430px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:10px;background:rgba(0,0,0,.18);border:1px solid #4a3a22;border-radius:10px;}
+.msg{background:rgba(255,255,255,.04);border:1px solid rgba(190,160,90,.16);border-radius:8px;padding:7px 10px;}
+.msg .quem{font-weight:700;font-size:.82rem;}
+.msg .quando{float:right;font-size:.7rem;opacity:.55;}
+.msg.sussurro{border-color:#7a4a8c;background:rgba(122,74,140,.12);font-style:italic;}
+.msg.roll{background:rgba(190,160,90,.08);border-color:rgba(190,160,90,.35);}
+.dado-face{display:inline-block;min-width:26px;text-align:center;padding:2px 5px;margin:1px 2px;border:1px solid #8a6f3a;border-radius:6px;background:#241a0e;font-weight:700;}
+.dado-face.crit{border-color:#3fbf5a;color:#7de08d;}
+.dado-face.fumble{border-color:#bf3f3f;color:#e07d7d;}
+.dados-bar{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;align-items:center;}
+.dado-chip{border:1px solid #8a6f3a;background:#241a0e;border-radius:16px;padding:5px 12px;cursor:pointer;font-weight:700;color:inherit;}
+.dado-chip:hover{background:#3a2a12;}
+.chat-envio{display:flex;gap:6px;margin-top:10px;}
+.chat-envio input[type=text]{flex:1;}
+#dadoAnim{position:fixed;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;z-index:60;}
+#dadoAnim .palco{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:90vw;}
+.dado-anim{width:64px;height:64px;border-radius:12px;background:linear-gradient(145deg,#3a2a12,#1c130a);border:2px solid #c9a227;color:#f3d27a;display:flex;align-items:center;justify-content:center;font-size:1.7rem;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.6);animation:tombo .12s infinite alternate ease-in-out;}
+.dado-anim.parado{animation:pop .25s ease-out;}
+@keyframes tombo{from{transform:rotate(-9deg) translateY(-3px) scale(.96);}to{transform:rotate(9deg) translateY(3px) scale(1.04);}}
+@keyframes pop{0%{transform:scale(1.25);}100%{transform:scale(1);}}
 </style>
 </head>
 <body>
@@ -250,6 +275,8 @@
     <button onclick="fechar('dlgSmen')">Explorar o sistema</button>
   </div>
 </dialog>
+
+<div id="dadoAnim"><div class="palco" id="dadoPalco"></div></div>
 
 <!-- ============ DIÁLOGO: boas-vindas do visitante geral ============ -->
 <dialog id="dlgVisitante">
@@ -396,6 +423,8 @@ let dragonMsgVista = false;
 let DB = null;          // espelho local do banco inteiro
 let abaAtual = 'inventario';
 let vendoPersonagem = null;  // aba Personagens: quem está sendo vista
+let dadosAnimados = (function(){ try { return localStorage.getItem('mmb_dados_anim') !== '0'; } catch(e){ return true; } })();
+let chatScrollSalvo = 0, chatEstavaNoFim = true, chatJaAbriu = false;
 let dlgItemId = null, dlgShopId = null, dlgEntryId = null;
 
 const $ = id => document.getElementById(id);
@@ -540,6 +569,7 @@ function render(){
   /* abas */
   const mercadoAberto = !!DB.state.activeShop && !!DB.shops[DB.state.activeShop];
   const abas = [{id:'inventario', nome: IS_GM ? '⚖ Inventários' : SOU_VISITANTE ? '👁 Inventários' : '⚖ Meu Inventário'}];
+  abas.push({id:'mesa', nome:'🎲 Mesa'});
   if (!IS_GM && !SOU_VISITANTE) abas.push({id:'personagens', nome:'👥 Personagens'});
   if (mercadoAberto) abas.push({id:'mercado', nome:'🏺 Mercado'});
   abas.push({id:'grupo', nome:'🔥 Grupo'});
@@ -555,7 +585,10 @@ function render(){
   if (ae && $('conteudo').contains(ae) && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) return;
   /* conteúdo */
   const c = $('conteudo');
+  const boxAntes = $('chatBox');
+  if (boxAntes){ chatScrollSalvo = boxAntes.scrollTop; chatEstavaNoFim = (boxAntes.scrollHeight - boxAntes.scrollTop - boxAntes.clientHeight) < 48; }
   if (abaAtual === 'inventario') c.innerHTML = IS_GM ? telaInventarioMestre() : SOU_VISITANTE ? telaPersonagens() : telaInventario(ME, false);
+  else if (abaAtual === 'mesa') c.innerHTML = telaMesa();
   else if (abaAtual === 'personagens') c.innerHTML = telaPersonagens();
   else if (abaAtual === 'mercado') c.innerHTML = telaMercado();
   else if (abaAtual === 'grupo') c.innerHTML = telaGrupo();
@@ -571,6 +604,13 @@ function render(){
       dragonMsgVista = true;
       const dlgId = ME === 'smen' ? 'dlgSmen' : ME === 'visitante' ? 'dlgVisitante' : 'dlgDragon';
       setTimeout(() => { const d = $(dlgId); if (d && !d.open) d.showModal(); }, 400);
+    }
+  }
+  if (abaAtual === 'mesa'){
+    const box = $('chatBox');
+    if (box){
+      if (chatEstavaNoFim || !chatJaAbriu){ box.scrollTop = box.scrollHeight; chatJaAbriu = true; }
+      else box.scrollTop = chatScrollSalvo;
     }
   }
 }
@@ -701,6 +741,111 @@ function telaMercado(){
 }
 
 /* ---------- Grupo (descanso longo, somente leitura) ---------- */
+/* ============================ MESA: CHAT + DADOS (Fase 2, passo 1) ============================ */
+function horaCurta(ts){ const d = new Date(ts); return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); }
+
+function telaMesa(){
+  const msgs = Object.entries(DB.chat || {}).sort((a, b) => a[1].ts - b[1].ts);
+  const visiveis = msgs.filter(([, m]) => !m.para || IS_GM || ME === m.de || ME === m.para).slice(-150);
+  const corpo = visiveis.map(([, m]) => {
+    if (m.tipo === 'roll'){
+      const faces = (m.dados || []).map(v => {
+        const cls = m.faces === 20 ? (v === 20 ? ' crit' : v === 1 ? ' fumble' : '') : '';
+        return `<span class="dado-face${cls}">${v}</span>`;
+      }).join('');
+      return `<div class="msg roll"><span class="quando">${horaCurta(m.ts)}</span><span class="quem">🎲 ${esc(m.nome)}</span>${m.rotulo ? ` · ${esc(m.rotulo)}` : ''}${m.para ? ' 🔒' : ''}<br>${esc(m.expr)}: ${faces}${m.mod ? ` ${m.mod > 0 ? '+' : '-'} ${Math.abs(m.mod)}` : ''} = <b>${m.total}</b></div>`;
+    }
+    return `<div class="msg${m.tipo === 'sussurro' ? ' sussurro' : ''}"><span class="quando">${horaCurta(m.ts)}</span><span class="quem">${esc(m.nome)}</span>${m.tipo === 'sussurro' ? ' 🔒 sussurro' : ''}<br>${esc(m.texto)}</div>`;
+  }).join('') || '<p class="muted">Silêncio na mesa... por enquanto.</p>';
+  const alvos = IS_GM
+    ? `<option value="todos">Todos</option>` + CHARACTERS.filter(c => !VISITANTES.includes(c.id)).map(c => `<option value="${c.id}">🔒 ${esc(c.name)}</option>`).join('')
+    : `<option value="todos">Todos</option><option value="mestre">🔒 Mestre</option>`;
+  return `<div class="mesa-grid">
+    <div class="card">
+      <p class="secao-t">🗺️ Tabuleiro</p>
+      <div class="mapa-reserva"><div class="grande">🗺️</div><b>Área reservada pro tabuleiro</b><span>Aqui vai morar o mapa da mesa (Fase 3): grade, tokens, névoa de guerra e luz dinâmica.<br>Por enquanto, o mapa continua no Roll20 — mas a cadeira já tá guardada.</span></div>
+    </div>
+    <div class="card">
+      <p class="secao-t">💬 Conversa da mesa ${IS_GM ? '<button class="ghost" style="float:right" onclick="limparChat()">🧹 Limpar</button>' : ''}</p>
+      <div class="chat-box" id="chatBox">${corpo}</div>
+      <div class="dados-bar">
+        ${[4,6,8,10,12,20,100].map(f => `<button type="button" class="dado-chip" data-dado="${f}">d${f}</button>`).join('')}
+        <input type="text" id="exprDado" placeholder="2d6+3" style="width:86px;">
+        <button type="button" onclick="rolarDoInput()">🎲 Rolar</button>
+        <label style="margin-left:auto; font-size:.82rem;"><input type="checkbox" id="chkDadosAnim" ${dadosAnimados ? 'checked' : ''} onchange="alternarDadosAnim(this.checked)"> dados rolando na tela</label>
+      </div>
+      <div class="chat-envio">
+        <select id="chatPara">${alvos}</select>
+        <input type="text" id="chatTexto" placeholder="Mensagem... ou /r 1d20+5 Percepção" maxlength="500">
+        <button type="button" onclick="enviarChat()">Enviar</button>
+      </div>
+      <p class="muted" style="margin-top:6px;">Comandos: <b>/r 1d20+5</b> ou <b>/rol 2d6 Dano</b> rolam no chat. 🔒 = sussurro (só você, o alvo e o Mestre veem).</p>
+    </div>
+  </div>`;
+}
+
+function alternarDadosAnim(v){ dadosAnimados = v; try { localStorage.setItem('mmb_dados_anim', v ? '1' : '0'); } catch(e){} }
+
+function analisarExpr(expr){
+  const m = /^\s*(\d*)\s*d\s*(\d+)\s*(?:([+-])\s*(\d+))?\s*$/i.exec(expr || '');
+  if (!m) return null;
+  const qtd = Math.min(50, Math.max(1, parseInt(m[1] || '1', 10)));
+  const faces = parseInt(m[2], 10);
+  if (!(faces >= 2 && faces <= 1000)) return null;
+  const mod = m[3] ? (m[3] === '-' ? -1 : 1) * Math.min(999, parseInt(m[4], 10)) : 0;
+  return {qtd, faces, mod, canon: `${qtd}d${faces}${mod ? (mod > 0 ? '+' + mod : '' + mod) : ''}`};
+}
+
+function rolarExpr(exprBruta, rotulo){
+  const p = analisarExpr(exprBruta);
+  if (!p){ toast('Expressão inválida — usa tipo 2d6+3.'); return; }
+  const dados = Array.from({length: p.qtd}, () => 1 + Math.floor(Math.random() * p.faces));
+  const total = dados.reduce((a, b) => a + b, 0) + p.mod;
+  const paraSel = $('chatPara');
+  const para = paraSel && paraSel.value !== 'todos' ? paraSel.value : null;
+  db.ref('chat').push({tipo:'roll', de:ME, nome:nomeDe(ME), expr:p.canon, dados, faces:p.faces, mod:p.mod, total,
+    rotulo: rotulo || '', para: para || null, ts:agora(), sessao:sessaoAtualId()});
+  if (dadosAnimados) animarDados(dados);
+}
+
+function rolarDoInput(){
+  const inp = $('exprDado'); if (!inp) return;
+  rolarExpr(inp.value, '');
+  inp.value = '';
+}
+
+function animarDados(valores){
+  const palco = $('dadoPalco'); const wrap = $('dadoAnim');
+  if (!palco || !wrap) return;
+  palco.innerHTML = valores.slice(0, 12).map(() => '<div class="dado-anim">?</div>').join('');
+  wrap.style.display = 'flex';
+  const els = palco.querySelectorAll('.dado-anim');
+  const gira = setInterval(() => els.forEach(el => el.textContent = 1 + Math.floor(Math.random() * 20)), 70);
+  setTimeout(() => {
+    clearInterval(gira);
+    els.forEach((el, i) => { el.textContent = valores[i]; el.classList.add('parado'); });
+    setTimeout(() => { wrap.style.display = 'none'; }, 750);
+  }, 850);
+}
+
+function enviarChat(){
+  if (SOU_VISITANTE){ toast('Modo visitante: só visualização 💜'); return; }
+  const inp = $('chatTexto'); if (!inp) return;
+  const texto = inp.value.trim(); if (!texto) return;
+  const cmd = /^\/(r|rol)\s+(\S+)(?:\s+(.*))?$/.exec(texto);
+  if (cmd){ inp.value = ''; rolarExpr(cmd[2], (cmd[3] || '').trim()); return; }
+  const paraSel = $('chatPara');
+  const para = paraSel && paraSel.value !== 'todos' ? paraSel.value : null;
+  db.ref('chat').push({tipo: para ? 'sussurro' : 'msg', de:ME, nome:nomeDe(ME), texto, para: para || null, ts:agora(), sessao:sessaoAtualId()});
+  inp.value = '';
+}
+
+function limparChat(){
+  if (!IS_GM) return;
+  if (!confirm('Limpar toda a conversa da mesa? (mensagens e rolagens somem do chat; o log do sistema não é afetado)')) return;
+  db.ref('chat').remove();
+}
+
 function telaGrupo(){
   let total = 0; const combinado = {};
   CHARACTERS.forEach(c => {
@@ -730,6 +875,11 @@ function ligarBotoes(){
     if (SOU_VISITANTE){ toast('Modo visitante: só visualização 💜'); return; }
     abrirItemLoja(el.dataset.shop, el.dataset.entry);
   });
+  document.querySelectorAll('#conteudo [data-dado]').forEach(el => el.onclick = () => rolarExpr('1d' + el.dataset.dado, ''));
+  const ct = $('chatTexto');
+  if (ct) ct.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); enviarChat(); } };
+  const ed = $('exprDado');
+  if (ed) ed.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); rolarDoInput(); } };
   const bg = $('btnDarGold'); if (bg) bg.onclick = abrirDarGold;
 }
 function outrasPersonagens(){ return CHARACTERS.filter(c => c.id !== ME && !VISITANTES.includes(c.id)); }
