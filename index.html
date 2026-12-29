@@ -147,6 +147,8 @@
 #dadoAnim .palco{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:90vw;}
 .dado-anim{width:64px;height:64px;border-radius:12px;background:linear-gradient(145deg,#3a2a12,#1c130a);border:2px solid #c9a227;color:#f3d27a;display:flex;align-items:center;justify-content:center;font-size:1.7rem;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.6);animation:tombo .12s infinite alternate ease-in-out;}
 .dado-anim.parado{animation:pop .25s ease-out;}
+.dado-anim.crit{border-color:#3fbf5a;color:#7de08d;}
+.dado-anim.fumble{border-color:#bf3f3f;color:#e07d7d;}
 @keyframes tombo{from{transform:rotate(-9deg) translateY(-3px) scale(.96);}to{transform:rotate(9deg) translateY(3px) scale(1.04);}}
 @keyframes pop{0%{transform:scale(1.25);}100%{transform:scale(1);}}
 </style>
@@ -750,7 +752,7 @@ function telaMesa(){
   const corpo = visiveis.map(([, m]) => {
     if (m.tipo === 'roll'){
       const faces = (m.dados || []).map(v => {
-        const cls = m.faces === 20 ? (v === 20 ? ' crit' : v === 1 ? ' fumble' : '') : '';
+        const cls = v === m.faces ? ' crit' : v === 1 ? ' fumble' : '';
         return `<span class="dado-face${cls}">${v}</span>`;
       }).join('');
       return `<div class="msg roll"><span class="quando">${horaCurta(m.ts)}</span><span class="quem">🎲 ${esc(m.nome)}</span>${m.rotulo ? ` · ${esc(m.rotulo)}` : ''}${m.para ? ' 🔒' : ''}<br>${esc(m.expr)}: ${faces}${m.mod ? ` ${m.mod > 0 ? '+' : '-'} ${Math.abs(m.mod)}` : ''} = <b>${m.total}</b></div>`;
@@ -805,7 +807,7 @@ function rolarExpr(exprBruta, rotulo){
   const para = paraSel && paraSel.value !== 'todos' ? paraSel.value : null;
   db.ref('chat').push({tipo:'roll', de:ME, nome:nomeDe(ME), expr:p.canon, dados, faces:p.faces, mod:p.mod, total,
     rotulo: rotulo || '', para: para || null, ts:agora(), sessao:sessaoAtualId()});
-  if (dadosAnimados) animarDados(dados);
+  if (dadosAnimados) animarDados(dados, p.faces);
 }
 
 function rolarDoInput(){
@@ -814,16 +816,16 @@ function rolarDoInput(){
   inp.value = '';
 }
 
-function animarDados(valores){
+function animarDados(valores, faces){
   const palco = $('dadoPalco'); const wrap = $('dadoAnim');
   if (!palco || !wrap) return;
   palco.innerHTML = valores.slice(0, 12).map(() => '<div class="dado-anim">?</div>').join('');
   wrap.style.display = 'flex';
   const els = palco.querySelectorAll('.dado-anim');
-  const gira = setInterval(() => els.forEach(el => el.textContent = 1 + Math.floor(Math.random() * 20)), 70);
+  const gira = setInterval(() => els.forEach(el => el.textContent = 1 + Math.floor(Math.random() * (faces || 20))), 70);
   setTimeout(() => {
     clearInterval(gira);
-    els.forEach((el, i) => { el.textContent = valores[i]; el.classList.add('parado'); });
+    els.forEach((el, i) => { el.textContent = valores[i]; el.classList.add('parado'); if (valores[i] === faces) el.classList.add('crit'); else if (valores[i] === 1) el.classList.add('fumble'); });
     setTimeout(() => { wrap.style.display = 'none'; }, 750);
   }, 850);
 }
