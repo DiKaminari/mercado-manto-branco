@@ -546,9 +546,15 @@ function entrar(){
         ? 'Personagem ou senha não conferem.' : ('Erro ao entrar: ' + err.message);
     });
 }
+let escutasAtivas = [];
+function desligarEscutas(){
+  escutasAtivas.forEach(([ref, cb]) => ref.off('value', cb));
+  escutasAtivas = [];
+}
 auth.onAuthStateChanged(user => {
   $('carregando').style.display = 'none';
   if (!user){
+    desligarEscutas();
     ME = null; IS_GM = false; DB = null;
     $('telaApp').style.display = 'none'; $('climaBar').style.display = 'none';
     $('telaLogin').style.display = 'block';
@@ -563,13 +569,30 @@ auth.onAuthStateChanged(user => {
   $('telaApp').style.display = 'block';
   abaAtual = IS_GM ? 'mestre' : 'inventario';
   seedIfEmpty();
-  db.ref('/').on('value', snap => {
-    DB = snap.val() || {};
-    DB.catalog = DB.catalog || {}; DB.shops = DB.shops || {}; DB.players = DB.players || {};
-    DB.orders = DB.orders || {}; DB.log = DB.log || {};
-    DB.state = DB.state || {phase:'calma', activeShop:null};
-    render();
-  });
+  /* escutas POR CAMINHO (não mais a raiz inteira): cada nó do banco tem a sua,
+     e o LOG só é escutado na conta do Mestre — jogadoras nem recebem esses dados */
+  desligarEscutas();
+  DB = {catalog:{}, shops:{}, players:{}, orders:{}, log:{}, chat:{}, sessions:{},
+        state:{phase:'calma', activeShop:null}};
+  let renderAgendado = false;
+  const aoMudar = () => {
+    if (renderAgendado) return;
+    renderAgendado = true;
+    setTimeout(() => { renderAgendado = false; render(); }, 60);
+  };
+  const escutar = (caminho, chave, padrao) => {
+    const ref = db.ref(caminho);
+    const cb = ref.on('value', snap => { DB[chave] = snap.val() || padrao; aoMudar(); });
+    escutasAtivas.push([ref, cb]);
+  };
+  escutar('catalog', 'catalog', {});
+  escutar('players', 'players', {});
+  escutar('shops', 'shops', {});
+  escutar('state', 'state', {phase:'calma', activeShop:null});
+  escutar('sessions', 'sessions', {});
+  escutar('orders', 'orders', {});
+  escutar('chat', 'chat', {});
+  if (IS_GM) escutar('log', 'log', {});
 });
 
 /* ============================ RENDER GERAL ============================ */
