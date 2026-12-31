@@ -1795,7 +1795,7 @@ function baseDe(key){ return eNpc(key) ? 'npcs/' + idDe(key) : 'players/' + key;
 function getFicha(key){ const b = eNpc(key) ? (DB && DB.npcs && DB.npcs[idDe(key)]) : (DB && DB.players && DB.players[key]); return (b && b.ficha) || null; }
 function nomeFicha(key){ if (eNpc(key)) return (DB.npcs && DB.npcs[idDe(key)] && DB.npcs[idDe(key)].nome) || 'NPC'; return nomeDe(key); }
 function retratoPadrao(key){ return eNpc(key) ? '' : charById(key).img; }
-function podeEditarFicha(key){ if (eNpc(key)) return IS_GM; return !SOU_VISITANTE && (IS_GM || ME === key); }
+function podeEditarFicha(key){ if (eNpc(key)) return IS_GM || (!SOU_VISITANTE && !!(DB.npcs && DB.npcs[idDe(key)] && DB.npcs[idDe(key)].liberadaPara === ME)); return !SOU_VISITANTE && (IS_GM || ME === key); }
 function treinoDe(nivel){ return nivel >= 15 ? 6 : nivel >= 7 ? 4 : 2; }
 function formaEfetiva(key, win){
   const f = getFicha(key); if (!f || !f.formas) return null;
@@ -2104,7 +2104,7 @@ function ligarBotoesJanela(win, edita){
   const key = win.key, corpo = win.corpoEl;
   win.abasEl.querySelectorAll('[data-aba-j]').forEach(b => b.addEventListener('click', () => { win.aba = b.getAttribute('data-aba-j'); desenharJanela(win, true); }));
   const inv = win.abasEl.querySelector('[data-inv]');
-  if (inv) inv.addEventListener('click', () => { const nav = document.querySelector('#abas [data-aba="inventario"]'); if (nav) nav.click(); });
+  if (inv) inv.addEventListener('click', () => { if (!eNpc(key)) vendoPersonagem = key; abaAtual = 'inventario'; render(); window.scrollTo({top: 0, behavior: 'smooth'}); });
   corpo.querySelectorAll('[data-per]').forEach(el => el.addEventListener('click', () => {
     const fe = formaEfetiva(key, win); if (!fe) return;
     const p = Object.values(fe.forma.pericias || {}).find(x => x.nome === el.getAttribute('data-per'));
@@ -2140,19 +2140,30 @@ function modeloBaseFicha(){
 }
 function abrirBiblio(){ desenharBiblio(); $('dlgBiblio').showModal(); }
 function desenharBiblio(){
+  const souJogadora = !IS_GM && !SOU_VISITANTE;
   $('btnBiblioNova').style.display = IS_GM ? '' : 'none';
   document.querySelectorAll('[data-bfiltro]').forEach(b => {
-    b.style.display = (!IS_GM && b.getAttribute('data-bfiltro') === 'npcs') ? 'none' : '';
-    b.classList.toggle('ativa', b.getAttribute('data-bfiltro') === biblioFiltro);
+    const f = b.getAttribute('data-bfiltro');
+    b.style.display = (!IS_GM && f === 'npcs') || (souJogadora && f !== 'todas') ? 'none' : '';
+    b.classList.toggle('ativa', f === biblioFiltro);
   });
   const busca = ($('biblioBusca').value || '').toLowerCase();
   const linhas = [];
   if (biblioFiltro !== 'npcs'){
     CHARACTERS.filter(c => !VISITANTES.includes(c.id)).forEach(c => {
+      if (souJogadora && c.id !== ME) return;
       const f = getFicha(c.id); if (!f) return;
       const fe = formaEfetiva(c.id, null); if (!fe) return;
       if (busca && c.name.toLowerCase().indexOf(busca) < 0) return;
       linhas.push({key: c.id, nome: c.name, img: c.img, sub: (fe.forma.raca || '') + ' · ' + (fe.forma.classe || '') + ' · Nível ' + (fe.forma.nivel || ''), npc: false});
+    });
+  }
+  if (souJogadora){
+    Object.entries(DB.npcs || {}).forEach(([id, npc]) => {
+      if (!npc || !npc.ficha || npc.liberadaPara !== ME) return;
+      const fe = formaEfetiva('npc:' + id, null); if (!fe) return;
+      if (busca && (npc.nome || '').toLowerCase().indexOf(busca) < 0) return;
+      linhas.push({key: 'npc:' + id, nome: npc.nome || 'NPC', img: fe.forma.retrato || '', sub: 'Liberada pra você · ' + (fe.forma.classe || '') + ' · Nível ' + (fe.forma.nivel || ''), npc: true});
     });
   }
   if (IS_GM && biblioFiltro !== 'jogadoras'){
@@ -2160,18 +2171,21 @@ function desenharBiblio(){
       if (!npc || !npc.ficha) return;
       const fe = formaEfetiva('npc:' + id, null); if (!fe) return;
       if (busca && (npc.nome || '').toLowerCase().indexOf(busca) < 0) return;
-      linhas.push({key: 'npc:' + id, nome: npc.nome || 'NPC', img: fe.forma.retrato || '', sub: 'NPC · ' + (fe.forma.raca || '') + ' · ' + (fe.forma.classe || '') + ' · Nível ' + (fe.forma.nivel || ''), npc: true});
+      linhas.push({key: 'npc:' + id, nome: npc.nome || 'NPC', img: fe.forma.retrato || '', sub: 'NPC · ' + (fe.forma.raca || '') + ' · ' + (fe.forma.classe || '') + ' · Nível ' + (fe.forma.nivel || ''), npc: true, liberadaPara: npc.liberadaPara || ''});
     });
   }
+  const opLib = sel => CHARACTERS.filter(c => !VISITANTES.includes(c.id)).map(c => `<option value="${c.id}"${sel === c.id ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
   $('biblioLista').innerHTML = linhas.length ? linhas.map(l => `<div class="biblio-row">
     ${l.img ? `<img src="${esc(l.img)}" alt="">` : '<span style="font-size:30px;width:44px;text-align:center;">🛡</span>'}
     <div class="bn"><b>${esc(l.nome)}</b><span>${esc(l.sub)}</span></div>
+    ${IS_GM && l.npc ? `<select data-blib="${esc(l.key)}" title="Pra quem esta ficha está liberada"><option value=""${!l.liberadaPara ? ' selected' : ''}>🔒 Só eu</option>${opLib(l.liberadaPara)}</select>` : ''}
     <button type="button" data-babrir="${esc(l.key)}">Abrir</button>
     ${IS_GM && l.npc ? `<button type="button" class="ghost" data-bdup="${esc(l.key)}">Duplicar</button><button type="button" class="ghost" data-bdel="${esc(l.key)}">Apagar</button>` : ''}
   </div>`).join('') : '<p class="muted">Nenhuma ficha encontrada.</p>';
   $('biblioLista').querySelectorAll('[data-babrir]').forEach(b => b.addEventListener('click', () => { fechar('dlgBiblio'); abrirFicha(b.getAttribute('data-babrir')); }));
   $('biblioLista').querySelectorAll('[data-bdup]').forEach(b => b.addEventListener('click', () => duplicarNpc(b.getAttribute('data-bdup'))));
   $('biblioLista').querySelectorAll('[data-bdel]').forEach(b => b.addEventListener('click', () => apagarNpc(b.getAttribute('data-bdel'))));
+  $('biblioLista').querySelectorAll('[data-blib]').forEach(s => s.addEventListener('change', () => liberarFicha(s.getAttribute('data-blib'), s.value)));
 }
 function novaFichaNpc(){
   const nome = prompt('Nome do NPC/personagem:'); if (!nome) return;
@@ -2194,6 +2208,34 @@ function apagarNpc(key){
   if (!confirm('Apagar a ficha de "' + (npc.nome || 'NPC') + '"? Não dá pra desfazer por aqui.')) return;
   const win = janelaDe(key); if (win) fecharJanela(win);
   db.ref('npcs/' + id).remove().then(() => { desenharBiblio(); toast('Ficha apagada.'); });
+}
+
+
+function liberarFicha(key, pid){
+  const id = idDe(key); const npc = DB.npcs && DB.npcs[id]; if (!npc) return;
+  const antiga = npc.liberadaPara || null;
+  const upd = {};
+  if (antiga && antiga !== pid) upd['players/' + antiga + '/fichasLiberadas/' + id] = null;
+  if (pid) upd['players/' + pid + '/fichasLiberadas/' + id] = true;
+  upd['npcs/' + id + '/liberadaPara'] = pid || null;
+  db.ref().update(upd).then(() => { desenharBiblio(); toast(pid ? 'Ficha liberada pra ' + nomeDe(pid) + ' 🔓' : 'Ficha recolhida — só você vê agora 🔒'); });
+}
+const npcsOuvindo = new Set();
+function sincronizarNpcLiberados(){
+  if (IS_GM || SOU_VISITANTE || !ME || !DB || !DB.players || !DB.players[ME]) return;
+  const libs = DB.players[ME].fichasLiberadas || {};
+  Object.keys(libs).forEach(id => {
+    if (npcsOuvindo.has(id)) return;
+    npcsOuvindo.add(id);
+    db.ref('npcs/' + id).on('value', s => {
+      const v = s.val();
+      DB.npcs = DB.npcs || {};
+      if (v && v.liberadaPara === ME) DB.npcs[id] = v;
+      else { delete DB.npcs[id]; const w = janelaDe('npc:' + id); if (w) fecharJanela(w); }
+      janelasFicha.forEach(w => desenharJanela(w));
+      if ($('dlgBiblio').open) desenharBiblio();
+    }, () => { npcsOuvindo.delete(id); });
+  });
 }
 
 /* ---------- editar forma ---------- */
@@ -2263,6 +2305,8 @@ function apagarFormaFicha(){
 /* ---------- botões, atalhos e gancho ---------- */
 function acaoBotaoFicha(){
   if (IS_GM || SOU_VISITANTE){ abrirBiblio(); return; }
+  const libs = (DB.players[ME] && DB.players[ME].fichasLiberadas) || {};
+  if (Object.keys(libs).length){ abrirBiblio(); return; }
   const win = janelaDe(ME);
   if (!win) abrirFicha(ME);
   else if (win.min) minimizarJanela(win, false);
@@ -2288,6 +2332,7 @@ render = function(){
   _renderAntesDaFicha2();
   const bf = $('btnFicha'); if (bf) bf.style.display = (ME && DB) ? 'block' : 'none';
   const bb = $('btnBiblio'); if (bb) bb.style.display = (IS_GM && DB) ? 'block' : 'none';
+  sincronizarNpcLiberados();
   if (!$('dlgFichaEdit').open) janelasFicha.forEach(w => desenharJanela(w));
 };
 </script>
