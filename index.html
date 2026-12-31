@@ -165,14 +165,41 @@ main.mesa-wide{max-width:none;padding:10px 10px 18px;}
 @keyframes tombo{from{transform:rotate(-9deg) translateY(-3px) scale(.96);}to{transform:rotate(9deg) translateY(3px) scale(1.04);}}
 @keyframes pop{0%{transform:scale(1.25);}100%{transform:scale(1);}}
 
-/* ===== FICHA VIVA (v1) ===== */
+/* ===== FICHA VIVA (v2) — janelas múltiplas ===== */
 #btnFicha{position:fixed;right:16px;bottom:16px;z-index:55;display:none;padding:12px 18px;border-radius:999px;font-size:16px;box-shadow:0 6px 24px rgba(0,0,0,.55);}
-#fichaWin{position:fixed;z-index:56;width:min(1060px,96vw);max-height:94vh;display:none;flex-direction:column;background:#171019;border:2px solid #8a6d3b;border-radius:14px;box-shadow:0 18px 60px rgba(0,0,0,.75);overflow:hidden;}
-#fichaWin.aberta{display:flex;}
-.ficha-topo{display:flex;align-items:center;gap:8px;padding:8px 12px;background:linear-gradient(180deg,#2a1420,#1d0f16);border-bottom:1px solid #8a6d3b;cursor:move;user-select:none;touch-action:none;}
-.ficha-topo .tit{font-family:Georgia,serif;letter-spacing:.12em;color:#e8c87a;font-size:15px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.ficha-topo button{padding:5px 10px;font-size:13px;}
-.ficha-corpo{overflow-y:auto;padding:12px;}
+#btnBiblio{position:fixed;right:16px;bottom:74px;z-index:55;display:none;padding:10px 16px;border-radius:999px;font-size:15px;box-shadow:0 6px 24px rgba(0,0,0,.55);}
+#jfCamada{position:fixed;inset:0;z-index:56;pointer-events:none;}
+.fwin{position:absolute;display:flex;flex-direction:column;background:#171019;border:2px solid #8a6d3b;border-radius:12px;box-shadow:0 18px 60px rgba(0,0,0,.75);overflow:hidden;pointer-events:auto;min-width:320px;min-height:120px;}
+.fwin-topo{display:flex;align-items:center;gap:6px;padding:7px 10px;background:linear-gradient(180deg,#2a1420,#1d0f16);border-bottom:1px solid #8a6d3b;cursor:move;user-select:none;touch-action:none;flex:none;}
+.fwin-topo .tit{font-family:Georgia,serif;letter-spacing:.1em;color:#e8c87a;font-size:14px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.fwin-topo button{padding:4px 9px;font-size:12px;}
+.fwin-abas{display:flex;gap:4px;padding:6px 10px 0;flex:none;flex-wrap:wrap;}
+.fwin-abas button{padding:5px 12px;font-size:13px;border-radius:8px 8px 0 0;}
+.fwin-abas button.ativa{background:#3a1f33;color:#ffe9a8;border-color:#8a6d3b;}
+.fwin-corpo{overflow-y:auto;padding:12px;flex:1;}
+.fwin-resize{position:absolute;right:0;bottom:0;width:20px;height:20px;cursor:nwse-resize;touch-action:none;}
+.fwin-resize::after{content:'';position:absolute;right:3px;bottom:3px;width:10px;height:10px;border-right:2px solid #8a6d3b;border-bottom:2px solid #8a6d3b;opacity:.7;}
+.fwin.min{height:auto!important;}
+.fwin.min .fwin-corpo,.fwin.min .fwin-abas,.fwin.min .fwin-resize{display:none;}
+.fwin.min{background:rgba(23,16,25,.82);}
+.fwin.min .fwin-topo{border-bottom:none;background:linear-gradient(180deg,rgba(42,20,32,.85),rgba(29,15,22,.85));}
+.fwin-foco{border-color:#e8c87a;}
+.magia{display:flex;gap:8px;align-items:center;padding:7px 6px;border-bottom:1px solid #241a2a;}
+.magia .mn{flex:1;font-size:15px;color:#f0e2c0;}
+.magia .mc{font-size:12px;color:#a68fb8;}
+.magia button{padding:5px 12px;}
+.magia.sem-mana{opacity:.38;}
+.magia.sem-mana .mn{text-decoration:line-through dotted;}
+.biblio-row{display:flex;gap:10px;align-items:center;padding:7px 6px;border-bottom:1px solid #241a2a;}
+.biblio-row img{width:44px;height:44px;object-fit:cover;object-position:top;border-radius:8px;border:1px solid #8a6d3b;}
+.biblio-row .bn{flex:1;}
+.biblio-row .bn b{color:#f0e2c0;font-size:15px;}
+.biblio-row .bn span{display:block;font-size:12px;color:#a68fb8;}
+@media (max-width:760px){
+  .fwin{left:0!important;top:0!important;width:100%!important;height:100%!important;border-radius:0;border:none;}
+  .fwin.min{top:auto!important;bottom:0;height:auto!important;}
+  .fwin-resize{display:none;}
+}
 /* --- estilizada --- */
 .fx{display:grid;grid-template-columns:250px 1fr;gap:14px;}
 .fx-retrato{border:2px solid var(--cor,#8a6d3b);border-radius:10px;overflow:hidden;background:#0d0910;}
@@ -240,7 +267,6 @@ main.mesa-wide{max-width:none;padding:10px 10px 18px;}
 .fr-per:hover{background:#2c1a3a;}
 .fr-per .t{font-weight:bold;color:#f0e2c0;}
 @media (max-width:760px){ .fx{grid-template-columns:1fr;} .fx-retrato img{height:210px;} .fx-cols{grid-template-columns:1fr;} .fx-atrs{grid-template-columns:repeat(3,1fr);} .fr-cols{grid-template-columns:1fr;} }
-
 </style>
 </head>
 <body>
@@ -280,17 +306,22 @@ main.mesa-wide{max-width:none;padding:10px 10px 18px;}
 <footer>Feito pra mesa da Revolução — quem paga, ouve.</footer>
 <div id="toast"></div>
 
-<button id="btnFicha" title="Abrir a ficha (tecla F)">📜 Ficha</button>
-<div id="fichaWin" role="dialog" aria-label="Ficha da personagem">
-  <div class="ficha-topo" id="fichaTopo">
-    <span class="tit" id="fichaTitulo">FICHA</span>
-    <span id="fichaSeletor"></span>
-    <button type="button" class="ghost" id="btnFichaModo" title="Alternar entre a ficha completa e a rápida">Modo Simples</button>
-    <button type="button" class="ghost" id="btnFichaEditar" title="Editar a forma ativa">✏️ Editar</button>
-    <button type="button" class="ghost" id="btnFichaFechar" title="Fechar (tecla F)">✕</button>
+<button id="btnBiblio" title="Biblioteca de Fichas (Mestre)">📚 Biblioteca</button>
+<button id="btnFicha" title="Abrir a ficha (Ctrl+Shift+F)">📜 Ficha</button>
+<div id="jfCamada"></div>
+
+<dialog id="dlgBiblio">
+  <h3 style="margin-top:0">📚 Biblioteca de Fichas</h3>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+    <input id="biblioBusca" type="text" placeholder="Buscar pelo nome..." style="flex:1;min-width:160px;">
+    <button type="button" class="ghost" data-bfiltro="todas">Todas</button>
+    <button type="button" class="ghost" data-bfiltro="jogadoras">Jogadoras</button>
+    <button type="button" class="ghost" data-bfiltro="npcs">NPCs</button>
+    <button type="button" id="btnBiblioNova">➕ Nova ficha</button>
   </div>
-  <div class="ficha-corpo" id="fichaCorpo"></div>
-</div>
+  <div id="biblioLista" style="max-height:55vh;overflow-y:auto;margin-top:10px;"></div>
+  <div style="margin-top:12px;text-align:right;"><button type="button" class="ghost" onclick="fechar('dlgBiblio')">Fechar</button></div>
+</dialog>
 
 <dialog id="dlgFichaEdit">
   <h3 style="margin-top:0">Editar forma — <span id="feNome"></span></h3>
@@ -321,7 +352,6 @@ main.mesa-wide{max-width:none;padding:10px 10px 18px;}
     <button type="button" class="ghost" id="btnFeApagarForma">🗑 Apagar forma</button>
   </div>
 </dialog>
-
 
 <!-- ============ DIÁLOGO: item do inventário ============ -->
 <dialog id="dlgInv">
@@ -713,6 +743,8 @@ auth.onAuthStateChanged(user => {
   escutar('orders', 'orders', {});
   escutar('chat', 'chat', {});
   if (IS_GM) escutar('log', 'log', {});
+  escutar('compendio', 'compendio', {});
+  if (IS_GM) escutar('npcs', 'npcs', {});
 });
 
 /* ============================ RENDER GERAL ============================ */
@@ -1750,35 +1782,38 @@ function gmExportar(){
   toast('Relatório baixado!');
 }
 
-/* ================= FICHA VIVA (v1) ================= */
+/* ================= FICHA VIVA (v2) — janelas múltiplas ================= */
 const FICHA_CORES = {evelynn:'#9b59d0', viper:'#6fbf5a', elisya:'#e58fb1', yuna:'#43b581'};
 const FICHA_ATR = [['for','FOR'],['des','DES'],['con','CON'],['int','INT'],['sab','SAB'],['car','CAR']];
-let fichaAberta = false, fichaDe = null, fichaFormaVista = null, fichaUltimoJSON = '';
-let fichaModo = (function(){ try { return localStorage.getItem('mmb_ficha_modo') || 'completa'; } catch(e){ return 'completa'; } })();
+const PERICIAS_BASE = [['acrobacia','Acrobacia','des'],['adestramento','Adestramento','car'],['atletismo','Atletismo','for'],['atuacao','Atuação','car'],['cavalgar','Cavalgar','des'],['conhecimento','Conhecimento','int'],['cura','Cura','sab'],['diplomacia','Diplomacia','car'],['enganacao','Enganação','car'],['fortitude','Fortitude','con'],['furtividade','Furtividade','des'],['guerra','Guerra','int'],['iniciativa','Iniciativa','des'],['intimidacao','Intimidação','car'],['intuicao','Intuição','sab'],['investigacao','Investigação','int'],['jogatina','Jogatina','car'],['ladinagem','Ladinagem','des'],['luta','Luta','for'],['misticismo','Misticismo','int'],['nobreza','Nobreza','int'],['oficio','Ofício','int'],['percepcao','Percepção','sab'],['pilotagem','Pilotagem','des'],['pontaria','Pontaria','des'],['reflexos','Reflexos','des'],['religiao','Religião','sab'],['sobrevivencia','Sobrevivência','sab'],['vontade','Vontade','sab']];
+let fichaModoPref = (function(){ try { return localStorage.getItem('mmb_ficha_modo') || 'completa'; } catch(e){ return 'completa'; } })();
+let janelasFicha = [], jfSeq = 0, jfZ = 60;
 
+function eNpc(key){ return typeof key === 'string' && key.indexOf('npc:') === 0; }
+function idDe(key){ return eNpc(key) ? key.slice(4) : key; }
+function baseDe(key){ return eNpc(key) ? 'npcs/' + idDe(key) : 'players/' + key; }
+function getFicha(key){ const b = eNpc(key) ? (DB && DB.npcs && DB.npcs[idDe(key)]) : (DB && DB.players && DB.players[key]); return (b && b.ficha) || null; }
+function nomeFicha(key){ if (eNpc(key)) return (DB.npcs && DB.npcs[idDe(key)] && DB.npcs[idDe(key)].nome) || 'NPC'; return nomeDe(key); }
+function retratoPadrao(key){ return eNpc(key) ? '' : charById(key).img; }
+function podeEditarFicha(key){ if (eNpc(key)) return IS_GM; return !SOU_VISITANTE && (IS_GM || ME === key); }
 function treinoDe(nivel){ return nivel >= 15 ? 6 : nivel >= 7 ? 4 : 2; }
-function getFicha(pid){ return (DB && DB.players && DB.players[pid] && DB.players[pid].ficha) || null; }
-function formaEfetiva(pid){
-  const f = getFicha(pid); if (!f || !f.formas) return null;
-  const fid = (fichaFormaVista && f.formas[fichaFormaVista]) ? fichaFormaVista : (f.formaAtiva || Object.keys(f.formas)[0]);
+function formaEfetiva(key, win){
+  const f = getFicha(key); if (!f || !f.formas) return null;
+  const vista = win && win.formaVista;
+  const fid = (vista && f.formas[vista]) ? vista : (f.formaAtiva || Object.keys(f.formas)[0]);
   return {fid, forma: f.formas[fid]};
 }
-function totalPericia(forma, per){
-  return Math.floor((forma.nivel || 1) / 2) + (forma.atributos[per.atr] || 0) + (per.treinada ? treinoDe(forma.nivel || 1) : 0) + (+per.outros || 0);
-}
+function totalPericia(forma, per){ return Math.floor((forma.nivel || 1) / 2) + (forma.atributos[per.atr] || 0) + (per.treinada ? treinoDe(forma.nivel || 1) : 0) + (+per.outros || 0); }
 function defesaTotal(forma){ return 10 + (forma.atributos.des || 0) + (+forma.defesaArmadura || 0) + (+forma.defesaEscudo || 0) + (+forma.defesaOutros || 0); }
-function podeEditarFicha(pid){ return !SOU_VISITANTE && (IS_GM || ME === pid); }
-function fichaPersonagemAtual(){
-  if (!IS_GM && !SOU_VISITANTE) return ME;
-  return fichaDe || 'evelynn';
-}
-function rolarDaFicha(pid, expr, rotulo){
+function slugTxt(s){ return (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+
+function rolarDaFicha(key, expr, rotulo){
   if (SOU_VISITANTE){ toast('Modo visitante: só visualização 💜'); return; }
   const p = analisarExpr(expr);
   if (!p){ toast('Expressão inválida.'); return; }
   const dados = Array.from({length: p.qtd}, () => 1 + Math.floor(Math.random() * p.faces));
   const total = dados.reduce((a, b) => a + b, 0) + p.mod;
-  db.ref('chat').push({tipo:'roll', de:pid, nome:nomeDe(pid), expr:p.canon, dados, faces:p.faces, mod:p.mod, total,
+  db.ref('chat').push({tipo:'roll', de: eNpc(key) ? 'mestre' : key, nome:nomeFicha(key), expr:p.canon, dados, faces:p.faces, mod:p.mod, total,
     rotulo: rotulo || '', para: null, ts:agora(), sessao:sessaoAtualId()});
   if (dadosAnimados) animarDados(dados, p.faces);
 }
@@ -1786,96 +1821,120 @@ function exprDanoPrincipal(a, forma){
   let mod = (forma.atributos[a.atrDano] || 0) + (typeof a.danoExtra === 'number' ? a.danoExtra : 0);
   return a.danoDados + (mod ? (mod > 0 ? '+' + mod : '' + mod) : '');
 }
-function rolarAtaque(pid, idx, parte){
-  const fe = formaEfetiva(pid); if (!fe) return;
+function rolarAtaque(key, win, idx, parte){
+  const fe = formaEfetiva(key, win); if (!fe) return;
   const a = (fe.forma.ataques || [])[idx]; if (!a) return;
   const per = (fe.forma.pericias || {})[a.pericia];
   if (parte === 'acerto'){
     const tot = per ? totalPericia(fe.forma, per) + (+a.extra || 0) : (+a.extra || 0);
-    rolarDaFicha(pid, '1d20' + (tot ? (tot > 0 ? '+' + tot : '' + tot) : ''), a.nome + ' — acerto (crít ' + (a.crit || '20') + ')');
+    rolarDaFicha(key, '1d20' + (tot ? (tot > 0 ? '+' + tot : '' + tot) : ''), a.nome + ' — acerto (crít ' + (a.crit || '20') + ')');
   } else {
-    rolarDaFicha(pid, exprDanoPrincipal(a, fe.forma), a.nome + ' — dano');
-    [a.danoExtra, a.dadosExtra].forEach(x => { if (typeof x === 'string' && /d/i.test(x)) rolarDaFicha(pid, x, a.nome + ' — dano extra'); });
+    rolarDaFicha(key, exprDanoPrincipal(a, fe.forma), a.nome + ' — dano');
+    [a.danoExtra, a.dadosExtra].forEach(x => { if (typeof x === 'string' && /d/i.test(x)) rolarDaFicha(key, x, a.nome + ' — dano extra'); });
   }
 }
-function ajustarVital(pid, campo, delta){
-  if (!podeEditarFicha(pid)) return;
-  const f = getFicha(pid), fe = formaEfetiva(pid); if (!f || !fe) return;
+function ajustarVital(key, campo, delta){
+  if (!podeEditarFicha(key)) return;
+  const f = getFicha(key), fe = formaEfetiva(key, null); if (!f || !fe) return;
   const max = campo === 'pvAtual' ? fe.forma.pvMax : fe.forma.pmMax;
   const novo = Math.max(0, Math.min(max || 0, (+f[campo] || 0) + delta));
-  db.ref('players/' + pid + '/ficha/' + campo).set(novo);
+  db.ref(baseDe(key) + '/ficha/' + campo).set(novo);
 }
-function definirVital(pid, campo){
-  if (!podeEditarFicha(pid)) return;
-  const f = getFicha(pid); if (!f) return;
+function definirVital(key, campo){
+  if (!podeEditarFicha(key)) return;
+  const f = getFicha(key); if (!f) return;
   const v = prompt(campo === 'pvAtual' ? 'PV atual:' : 'PM atual:', f[campo] ?? 0);
   if (v === null) return;
   const n = parseInt(v, 10); if (isNaN(n)) return;
-  ajustarVital(pid, campo, n - (+f[campo] || 0));
+  ajustarVital(key, campo, n - (+f[campo] || 0));
 }
-function trocarForma(pid, fid){
-  fichaFormaVista = fid;
-  if (!podeEditarFicha(pid)){ desenharFicha(true); return; }
-  const f = getFicha(pid), nf = f && f.formas[fid]; if (!nf) return;
-  db.ref('players/' + pid + '/ficha').update({
-    formaAtiva: fid,
-    pvAtual: Math.min(+f.pvAtual || 0, nf.pvMax || 0),
-    pmAtual: Math.min(+f.pmAtual || 0, nf.pmMax || 0)
-  });
+function trocarForma(key, win, fid){
+  win.formaVista = fid;
+  if (!podeEditarFicha(key)){ desenharJanela(win, true); return; }
+  const f = getFicha(key), nf = f && f.formas[fid]; if (!nf) return;
+  db.ref(baseDe(key) + '/ficha').update({formaAtiva: fid, pvAtual: Math.min(+f.pvAtual || 0, nf.pvMax || 0), pmAtual: Math.min(+f.pmAtual || 0, nf.pmMax || 0)});
 }
-function fichaCondicao(pid, acao, idx){
-  if (!podeEditarFicha(pid)) return;
-  const f = getFicha(pid); if (!f) return;
+function fichaCondicao(key, acao, idx){
+  if (!podeEditarFicha(key)) return;
+  const f = getFicha(key); if (!f) return;
   const lista = Array.isArray(f.condicoes) ? [...f.condicoes] : [];
   if (acao === 'add'){ const n = prompt('Nome da condição (ex.: Envenenada, Inspirada, Caída):'); if (!n) return; lista.push(n.trim()); }
   else lista.splice(idx, 1);
-  db.ref('players/' + pid + '/ficha/condicoes').set(lista);
+  db.ref(baseDe(key) + '/ficha/condicoes').set(lista);
 }
 
-function abrirFecharFicha(force){
-  fichaAberta = typeof force === 'boolean' ? force : !fichaAberta;
-  const w = $('fichaWin');
-  w.classList.toggle('aberta', fichaAberta);
-  if (fichaAberta){
-    if (!fichaDe && (IS_GM || SOU_VISITANTE)) fichaDe = 'evelynn';
-    fichaFormaVista = null; fichaUltimoJSON = '';
-    try {
-      const pos = JSON.parse(localStorage.getItem('mmb_ficha_pos') || 'null');
-      if (pos){ w.style.left = pos.x + 'px'; w.style.top = pos.y + 'px'; }
-      else { w.style.left = Math.max(4, (innerWidth - w.offsetWidth) / 2) + 'px'; w.style.top = '12px'; }
-    } catch(e){}
-    desenharFicha(true);
-  }
+/* ---------- gerenciador de janelas ---------- */
+function janelaDe(key){ return janelasFicha.find(w => w.key === key) || null; }
+function focarJanela(win){ win.z = ++jfZ; win.el.style.zIndex = win.z; janelasFicha.forEach(w => w.el.classList.toggle('fwin-foco', w === win)); }
+function abrirFicha(key){
+  let win = janelaDe(key);
+  if (win){ win.min = false; win.el.classList.remove('min'); focarJanela(win); desenharJanela(win, true); return win; }
+  const n = janelasFicha.length;
+  win = {id: ++jfSeq, key, modo: fichaModoPref, aba: 'combate', formaVista: null, min: false, cache: '',
+    x: Math.max(4, Math.min(innerWidth - 340, 60 + n * 36)), y: 14 + n * 30, w: Math.min(1020, innerWidth - 24), h: Math.round(innerHeight * 0.9), z: ++jfZ};
+  const el = document.createElement('div');
+  el.className = 'fwin'; el.id = 'fwin-' + win.id;
+  el.style.left = win.x + 'px'; el.style.top = win.y + 'px'; el.style.width = win.w + 'px'; el.style.height = win.h + 'px'; el.style.zIndex = win.z;
+  el.innerHTML = `<div class="fwin-topo"><span class="tit"></span>
+    <button type="button" class="ghost" data-j="biblio" title="Biblioteca de fichas">📚</button>
+    <button type="button" class="ghost" data-j="modo" title="Alternar Simples/Completa"></button>
+    <button type="button" class="ghost" data-j="editar" title="Editar a forma ativa">✏️</button>
+    <button type="button" class="ghost" data-j="min" title="Minimizar (ou dois cliques na barra)">—</button>
+    <button type="button" class="ghost" data-j="fechar" title="Fechar">✕</button></div>
+    <div class="fwin-abas"></div><div class="fwin-corpo"></div><div class="fwin-resize"></div>`;
+  win.el = el; win.topo = el.querySelector('.fwin-topo'); win.corpoEl = el.querySelector('.fwin-corpo'); win.abasEl = el.querySelector('.fwin-abas');
+  $('jfCamada').appendChild(el);
+  janelasFicha.push(win);
+  ligarJanela(win);
+  focarJanela(win);
+  desenharJanela(win, true);
+  return win;
 }
-function desenharFicha(forcar){
-  const pid = fichaPersonagemAtual(); if (!pid) return;
-  const f = getFicha(pid);
-  const chave = JSON.stringify([pid, fichaModo, fichaFormaVista, f]);
-  const corpo = $('fichaCorpo');
-  if (!forcar && chave === fichaUltimoJSON) return;
-  const sc = corpo.scrollTop;
-  fichaUltimoJSON = chave;
-  const edita = podeEditarFicha(pid);
-  $('btnFichaEditar').style.display = edita ? '' : 'none';
-  $('btnFichaModo').textContent = fichaModo === 'completa' ? 'Modo Simples' : 'Modo Completo';
-  const sel = $('fichaSeletor');
-  if (IS_GM || SOU_VISITANTE){
-    sel.innerHTML = '<select id="fichaSelChar" style="padding:4px;">' + CHARACTERS.filter(c => !VISITANTES.includes(c.id))
-      .map(c => `<option value="${c.id}"${c.id === pid ? ' selected' : ''}>${esc(c.name)}</option>`).join('') + '</select>';
-    $('fichaSelChar').onchange = e => { fichaDe = e.target.value; fichaFormaVista = null; fichaUltimoJSON = ''; desenharFicha(true); };
-  } else sel.innerHTML = '';
-  $('fichaWin').style.setProperty('--cor', FICHA_CORES[pid] || '#8a6d3b');
-  $('fichaTitulo').textContent = 'FICHA — ' + nomeDe(pid).toUpperCase();
-  if (!f || !f.formas){
-    corpo.innerHTML = '<div class="card"><p class="muted">A ficha desta personagem ainda não foi cadastrada no sistema.</p></div>';
-    return;
-  }
-  const fe = formaEfetiva(pid), forma = fe.forma;
-  corpo.innerHTML = fichaModo === 'completa' ? fichaCompletaHTML(pid, f, fe, edita) : fichaRapidaHTML(pid, f, fe, edita);
-  ligarBotoesFicha(pid, edita);
-  corpo.scrollTop = sc;
+function fecharJanela(win){ win.el.remove(); janelasFicha = janelasFicha.filter(w => w !== win); }
+function minimizarJanela(win, estado){
+  win.min = typeof estado === 'boolean' ? estado : !win.min;
+  win.el.classList.toggle('min', win.min);
+  if (!win.min) desenharJanela(win, true);
 }
-function barrasHTML(pid, f, forma, edita){
+function ligarJanela(win){
+  const el = win.el;
+  el.addEventListener('pointerdown', () => focarJanela(win), true);
+  el.querySelector('[data-j="fechar"]').addEventListener('click', () => fecharJanela(win));
+  el.querySelector('[data-j="min"]').addEventListener('click', () => minimizarJanela(win));
+  el.querySelector('[data-j="modo"]').addEventListener('click', () => {
+    win.modo = win.modo === 'completa' ? 'rapida' : 'completa';
+    fichaModoPref = win.modo;
+    try { localStorage.setItem('mmb_ficha_modo', fichaModoPref); } catch(e){}
+    desenharJanela(win, true);
+  });
+  el.querySelector('[data-j="editar"]').addEventListener('click', () => abrirEditarFicha(win));
+  el.querySelector('[data-j="biblio"]').addEventListener('click', () => abrirBiblio());
+  win.topo.addEventListener('dblclick', e => { if (!e.target.closest('button')) minimizarJanela(win); });
+  let drag = null;
+  win.topo.addEventListener('pointerdown', e => {
+    if (e.target.closest('button')) return;
+    drag = {dx: e.clientX - el.offsetLeft, dy: e.clientY - el.offsetTop};
+    win.topo.setPointerCapture(e.pointerId);
+  });
+  win.topo.addEventListener('pointermove', e => {
+    if (!drag) return;
+    el.style.left = Math.max(0, Math.min(innerWidth - 90, e.clientX - drag.dx)) + 'px';
+    el.style.top = Math.max(0, Math.min(innerHeight - 36, e.clientY - drag.dy)) + 'px';
+  });
+  win.topo.addEventListener('pointerup', () => { drag = null; });
+  const rz = el.querySelector('.fwin-resize');
+  let rsz = null;
+  rz.addEventListener('pointerdown', e => { rsz = {x: e.clientX, y: e.clientY, w: el.offsetWidth, h: el.offsetHeight}; rz.setPointerCapture(e.pointerId); e.stopPropagation(); });
+  rz.addEventListener('pointermove', e => {
+    if (!rsz) return;
+    el.style.width = Math.max(320, rsz.w + e.clientX - rsz.x) + 'px';
+    el.style.height = Math.max(160, rsz.h + e.clientY - rsz.y) + 'px';
+  });
+  rz.addEventListener('pointerup', () => { rsz = null; });
+}
+
+/* ---------- desenho das janelas ---------- */
+function jfBarras(key, f, forma, edita){
   const pv = Math.max(0, Math.min(+f.pvAtual || 0, forma.pvMax || 0)), pm = Math.max(0, Math.min(+f.pmAtual || 0, forma.pmMax || 0));
   const btn = (campo, d, rot) => edita ? `<button type="button" data-vital="${campo}" data-delta="${d}">${rot}</button>` : '';
   return `<div class="fx-barras">
@@ -1890,66 +1949,85 @@ function barrasHTML(pid, f, forma, edita){
     <div class="fx-def"><div class="di">🛡</div><div class="dv">${defesaTotal(forma)}</div><div class="dl">DEFESA</div></div>
   </div>`;
 }
-function formasHTML(pid, f, fidAtual, grande){
+function jfFormas(key, f, fidAtual){
   const ids = Object.keys(f.formas || {});
-  if (ids.length < 2 && !grande) return '';
   return `<div class="fx-formas"><div class="ft">FORMAS</div><div class="fl">${ids.map(fid => {
     const fm = f.formas[fid];
-    return `<div><button type="button" class="fm${fid === fidAtual ? ' ativa' : ''}" data-forma="${fid}" title="${esc(fm.nome)}"><img src="${esc(fm.retrato || charById(pid).img)}" alt="${esc(fm.nome)}"></button><div class="fn">${esc(fm.nome)}</div></div>`;
+    const img = fm.retrato || retratoPadrao(key);
+    return `<div><button type="button" class="fm${fid === fidAtual ? ' ativa' : ''}" data-forma="${fid}" title="${esc(fm.nome)}">${img ? `<img src="${esc(img)}" alt="${esc(fm.nome)}">` : `<span style="font-size:22px;line-height:48px;">🛡</span>`}</button><div class="fn">${esc(fm.nome)}</div></div>`;
   }).join('')}</div></div>`;
 }
-function fichaCompletaHTML(pid, f, fe, edita){
-  const forma = fe.forma, c = charById(pid);
-  const pers = Object.values(forma.pericias || {});
+function jfPericias(forma){
+  return Object.values(forma.pericias || {}).map(p => {
+    const tot = totalPericia(forma, p);
+    return `<div class="pr${p.treinada ? ' treinada' : ''}"><span class="pn">${p.treinada ? '✦ ' : ''}${esc(p.nome)}</span><span class="pt">${tot >= 0 ? '+' : ''}${tot}</span><button type="button" data-per="${esc(p.nome)}" title="Rolar ${esc(p.nome)}">🎲</button></div>`;
+  }).join('');
+}
+function jfAtaques(forma){
   const atks = forma.ataques || [];
+  if (!atks.length) return '<p class="muted">Sem ataques cadastrados nesta forma.</p>';
+  return atks.map((a, i) => {
+    const per = (forma.pericias || {})[a.pericia];
+    const tot = (per ? totalPericia(forma, per) : 0) + (+a.extra || 0);
+    return `<div class="ak"><div><div class="an">${esc(a.nome)}</div><div class="ad2">${esc(a.tipo || '')}${a.alcance ? ' · ' + esc(a.alcance) : ''} · crít ${esc(a.crit || '20')}${a.desc ? ' · ' + esc(a.desc) : ''}</div></div>
+      <div class="av2">${tot >= 0 ? '+' : ''}${tot}<small>ACERTO</small><button type="button" data-atk="${i}" data-parte="acerto">🎲</button></div>
+      <div class="av2">${esc(exprDanoPrincipal(a, forma))}<small>DANO</small><button type="button" data-atk="${i}" data-parte="dano">🎲</button></div></div>`;
+  }).join('');
+}
+function jfCabeca(key, f, forma){
+  return `<div class="fx-head"><h2>${esc(nomeFicha(key))}</h2>
+    <div class="sub2">${esc(forma.raca || '')} · ${esc(forma.classe || '')} · Nível ${forma.nivel || ''}${forma.divindade ? ' · ' + esc(forma.divindade) : ''}${Object.keys(f.formas).length > 1 ? ' · Forma: ' + esc(forma.nome) : ''}</div></div>`;
+}
+function jfRetrato(key, forma){
+  const img = forma.retrato || retratoPadrao(key);
+  return `<div class="fx-retrato">${img ? `<img src="${esc(img)}" alt="${esc(nomeFicha(key))}">` : `<div style="height:300px;display:flex;align-items:center;justify-content:center;font-size:110px;color:#8a6d3b;">${esc((nomeFicha(key) || '?').charAt(0))}</div>`}</div>`;
+}
+function jfCondicoes(key, f, edita){
   const conds = Array.isArray(f.condicoes) ? f.condicoes : [];
+  return `<div class="fx-cond"><span class="ct">CONDIÇÕES</span><br>${conds.map((cn, i) => `<span class="chip">${esc(cn)}${edita ? `<button type="button" data-cond="${i}" title="Remover">✕</button>` : ''}</span>`).join('') || '<span class="muted">nenhuma</span>'}${edita ? ' <button type="button" class="ghost" data-condadd="1" style="padding:1px 8px;font-size:12px;">+ condição</button>' : ''}</div>`;
+}
+function jfCompleta(win, f, fe, edita){
+  const key = win.key, forma = fe.forma;
+  if (win.aba === 'pericias'){
+    return `${jfCabeca(key, f, forma)}${jfBarras(key, f, forma, edita)}
+      <div class="fx-box" style="margin-top:12px;"><h4>PERÍCIAS</h4><div class="fx-per" style="max-height:none;">${jfPericias(forma)}</div></div>`;
+  }
+  if (win.aba === 'poderes'){
+    return `${jfCabeca(key, f, forma)}${jfBarras(key, f, forma, edita)}
+      <div class="fx-box" style="margin-top:12px;"><h4>PODERES</h4><div class="fx-lista">${(forma.poderes || []).map(p => esc(typeof p === 'string' ? p : p.nome)).join('<br>') || '—'}</div></div>
+      <div style="margin-top:12px;">${jfCondicoes(key, f, edita)}</div>`;
+  }
+  if (win.aba === 'magias'){
+    return `${jfCabeca(key, f, forma)}${jfBarras(key, f, forma, edita)}
+      <div class="fx-box" style="margin-top:12px;"><h4>MAGIAS</h4>${jfMagias(win, f, forma, edita)}</div>`;
+  }
   return `<div class="fx">
+    <div>${jfRetrato(key, forma)}${jfFormas(key, f, fe.fid)}</div>
     <div>
-      <div class="fx-retrato"><img src="${esc(forma.retrato || c.img)}" alt="${esc(nomeDe(pid))}"></div>
-      ${formasHTML(pid, f, fe.fid, true)}
-    </div>
-    <div>
-      <div class="fx-head"><h2>${esc(nomeDe(pid))}</h2>
-        <div class="sub2">${esc(forma.raca || '')} · ${esc(forma.classe || '')} · Nível ${forma.nivel || ''}${forma.divindade ? ' · ' + esc(forma.divindade) : ''}${Object.keys(f.formas).length > 1 ? ' · Forma: ' + esc(forma.nome) : ''}</div></div>
-      ${barrasHTML(pid, f, forma, edita)}
+      ${jfCabeca(key, f, forma)}
+      ${jfBarras(key, f, forma, edita)}
       <div class="fx-atrs">${FICHA_ATR.map(([k, r]) => `<div class="fx-atr" data-atr="${k}" title="Rolar teste de ${r}"><div class="al">${r}</div><div class="av">${(forma.atributos[k] >= 0 ? '+' : '') + (forma.atributos[k] || 0)}</div><div class="ad">🎲</div></div>`).join('')}</div>
-      <div class="fx-cols">
-        <div class="fx-box"><h4>PERÍCIAS</h4><div class="fx-per">${pers.map(p => {
-          const tot = totalPericia(forma, p);
-          return `<div class="pr${p.treinada ? ' treinada' : ''}"><span class="pn">${p.treinada ? '✦ ' : ''}${esc(p.nome)}</span><span class="pt">${tot >= 0 ? '+' : ''}${tot}</span><button type="button" data-per="${esc(p.nome)}" title="Rolar ${esc(p.nome)}">🎲</button></div>`;
-        }).join('')}</div></div>
-        <div class="fx-box fx-atk"><h4>COMBATE</h4>${atks.length ? atks.map((a, i) => {
-          const per = (forma.pericias || {})[a.pericia];
-          const tot = (per ? totalPericia(forma, per) : 0) + (+a.extra || 0);
-          return `<div class="ak"><div><div class="an">${esc(a.nome)}</div><div class="ad2">${esc(a.tipo || '')}${a.alcance ? ' · ' + esc(a.alcance) : ''} · crít ${esc(a.crit || '20')}${a.desc ? ' · ' + esc(a.desc) : ''}</div></div>
-            <div class="av2">${tot >= 0 ? '+' : ''}${tot}<small>ACERTO</small><button type="button" data-atk="${i}" data-parte="acerto">🎲</button></div>
-            <div class="av2">${esc(exprDanoPrincipal(a, forma))}<small>DANO</small><button type="button" data-atk="${i}" data-parte="dano">🎲</button></div></div>`;
-        }).join('') : '<p class="muted">Sem ataques cadastrados nesta forma.</p>'}</div>
-      </div>
-      <div class="fx-cols">
-        <div class="fx-box"><h4>PODERES</h4><div class="fx-lista">${(forma.poderes || []).map(p => esc(typeof p === 'string' ? p : p.nome)).join(' · ') || '—'}</div></div>
-        <div class="fx-box"><h4>MAGIAS</h4><div class="fx-lista">${(forma.magias || []).map(m => esc(typeof m === 'string' ? m : m.nome)).join(' · ') || '—'}</div></div>
-      </div>
+      <div class="fx-box fx-atk" style="margin-top:12px;"><h4>COMBATE</h4>${jfAtaques(forma)}</div>
       <div class="fx-rodape">
-        <div class="bolsa" style="font-size:17px;">${COIN_IMG}${fmtT((DB.players[pid] || {}).gold || 0)}</div>
-        <div class="fx-cond"><span class="ct">CONDIÇÕES</span><br>${conds.map((cn, i) => `<span class="chip">${esc(cn)}${edita ? `<button type="button" data-cond="${i}" title="Remover">✕</button>` : ''}</span>`).join('') || '<span class="muted">nenhuma</span>'}${edita ? ' <button type="button" class="ghost" data-condadd="1" style="padding:1px 8px;font-size:12px;">+ condição</button>' : ''}</div>
+        ${eNpc(key) ? '' : `<div class="bolsa" style="font-size:17px;">${COIN_IMG}${fmtT((DB.players[key] || {}).gold || 0)}</div>`}
+        ${jfCondicoes(key, f, edita)}
       </div>
     </div>
   </div>`;
 }
-function fichaRapidaHTML(pid, f, fe, edita){
-  const forma = fe.forma;
+function jfRapida(win, f, fe, edita){
+  const key = win.key, forma = fe.forma;
   const pers = Object.values(forma.pericias || {});
   const atks = forma.ataques || [];
   const ids = Object.keys(f.formas || {});
   return `<div class="fr">
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-      <b style="font-size:17px;color:#f0e2c0;">${esc(nomeDe(pid))}</b>
+      <b style="font-size:17px;color:#f0e2c0;">${esc(nomeFicha(key))}</b>
       <span class="muted">${esc(forma.raca || '')} · ${esc(forma.classe || '')} · Nível ${forma.nivel || ''}</span>
-      ${ids.length > 1 ? `<select id="frForma">${ids.map(fid => `<option value="${fid}"${fid === fe.fid ? ' selected' : ''}>${esc(f.formas[fid].nome)}</option>`).join('')}</select>` : ''}
-      <span style="flex:1"></span><span>${COIN_IMG}${fmtT((DB.players[pid] || {}).gold || 0)}</span>
+      ${ids.length > 1 ? `<select class="fr-forma">${ids.map(fid => `<option value="${fid}"${fid === fe.fid ? ' selected' : ''}>${esc(f.formas[fid].nome)}</option>`).join('')}</select>` : ''}
+      <span style="flex:1"></span>${eNpc(key) ? '' : `<span>${COIN_IMG}${fmtT((DB.players[key] || {}).gold || 0)}</span>`}
     </div>
-    ${barrasHTML(pid, f, forma, edita)}
+    ${jfBarras(key, f, forma, edita)}
     <table style="margin-top:10px;"><tr><th>Atributo</th>${FICHA_ATR.map(([, r]) => `<th class="num">${r}</th>`).join('')}</tr>
       <tr><td>Valor (clica = rola)</td>${FICHA_ATR.map(([k]) => `<td class="num rolavel" data-atr="${k}">${(forma.atributos[k] >= 0 ? '+' : '') + (forma.atributos[k] || 0)} 🎲</td>`).join('')}</tr></table>
     <p class="secao-t" style="margin:10px 0 4px;">Perícias (clica = rola)</p>
@@ -1957,42 +2035,175 @@ function fichaRapidaHTML(pid, f, fe, edita){
     <p class="secao-t" style="margin:10px 0 4px;">Ataques</p>
     <table><tr><th>Nome</th><th class="num">Acerto</th><th class="num">Dano</th><th>Crít</th><th></th></tr>
     ${atks.map((a, i) => { const per = (forma.pericias || {})[a.pericia]; const tot = (per ? totalPericia(forma, per) : 0) + (+a.extra || 0);
-      return `<tr><td>${esc(a.nome)}</td><td class="num">${tot >= 0 ? '+' : ''}${tot}</td><td class="num">${esc(exprDanoPrincipal(a, forma))}</td><td>${esc(a.crit || '20')}</td><td class="num"><button type="button" data-atk="${i}" data-parte="acerto" title="Rolar acerto">🎲 acerto</button> <button type="button" data-atk="${i}" data-parte="dano" title="Rolar dano">🎲 dano</button></td></tr>`; }).join('') || '<tr><td colspan="5" class="muted">Sem ataques nesta forma.</td></tr>'}</table>
+      return `<tr><td>${esc(a.nome)}</td><td class="num">${tot >= 0 ? '+' : ''}${tot}</td><td class="num">${esc(exprDanoPrincipal(a, forma))}</td><td>${esc(a.crit || '20')}</td><td class="num"><button type="button" data-atk="${i}" data-parte="acerto">🎲 acerto</button> <button type="button" data-atk="${i}" data-parte="dano">🎲 dano</button></td></tr>`; }).join('') || '<tr><td colspan="5" class="muted">Sem ataques nesta forma.</td></tr>'}</table>
     <p class="secao-t" style="margin:10px 0 4px;">Poderes e magias</p>
     <div class="fx-lista">${(forma.poderes || []).map(p => esc(typeof p === 'string' ? p : p.nome)).join(' · ') || '—'}${(forma.magias || []).length ? '<br><b>Magias:</b> ' + (forma.magias || []).map(m => esc(typeof m === 'string' ? m : m.nome)).join(' · ') : ''}</div>
   </div>`;
 }
-function ligarBotoesFicha(pid, edita){
-  const corpo = $('fichaCorpo');
+function magiaInfo(nome){
+  const slug = slugTxt(nome);
+  return (DB && DB.compendio && DB.compendio.magias && DB.compendio.magias[slug]) || null;
+}
+function jfMagias(win, f, forma, edita){
+  const lista = forma.magias || [];
+  if (!lista.length) return '<p class="muted">Sem magias nesta forma.</p>';
+  const pm = +f.pmAtual || 0;
+  return lista.map(m => {
+    const nome = typeof m === 'string' ? m : m.nome;
+    const info = magiaInfo(nome);
+    const custo = (typeof m === 'object' && m.custo != null) ? m.custo : (info ? info.custo : null);
+    const semMana = custo != null && custo > pm;
+    const pode = edita && custo != null && !semMana;
+    return `<div class="magia${semMana ? ' sem-mana' : ''}"><div class="mn">${esc(nome)}<div class="mc">${custo == null ? 'custo a catalogar no Compêndio' : 'custo ' + custo + ' PM'}${info && info.desc ? ' · ' + esc(info.desc) : ''}${semMana ? ' · mana insuficiente' : ''}</div></div>
+      <button type="button" data-magia="${esc(nome)}" ${pode ? '' : 'disabled'}>✨ Conjurar</button></div>`;
+  }).join('');
+}
+function conjurar(key, win, nome){
+  if (!podeEditarFicha(key)) return;
+  const f = getFicha(key); if (!f) return;
+  const info = magiaInfo(nome);
+  const forma = formaEfetiva(key, win).forma;
+  const mObj = (forma.magias || []).find(m => (typeof m === 'string' ? m : m.nome) === nome);
+  const custo = (mObj && typeof mObj === 'object' && mObj.custo != null) ? mObj.custo : (info ? info.custo : null);
+  if (custo == null){ toast('Essa magia ainda não tem custo catalogado no Compêndio.'); return; }
+  if (custo > (+f.pmAtual || 0)){ toast('Mana insuficiente pra ' + nome + '.'); return; }
+  db.ref(baseDe(key) + '/ficha/pmAtual').set((+f.pmAtual || 0) - custo);
+  db.ref('chat').push({tipo:'msg', de: eNpc(key) ? 'mestre' : key, nome: nomeFicha(key), texto: '✨ conjura ' + nome + ' (−' + custo + ' PM)', ts: agora(), sessao: sessaoAtualId()});
+  if (info && info.dados) rolarDaFicha(key, info.dados, nome + ' — efeito');
+  toast(nome + ' conjurada (−' + custo + ' PM) ✨');
+}
+function desenharJanela(win, forcar){
+  if (win.min) { win.el.querySelector('.tit').textContent = '📜 ' + nomeFicha(win.key); return; }
+  const key = win.key, f = getFicha(key);
+  const gold = eNpc(key) ? 0 : ((DB.players[key] || {}).gold || 0);
+  const chave = JSON.stringify([key, win.modo, win.aba, win.formaVista, f, gold, DB.compendio || null]);
+  if (!forcar && chave === win.cache) return;
+  const sc = win.corpoEl.scrollTop;
+  win.cache = chave;
+  const edita = podeEditarFicha(key);
+  win.el.style.setProperty('--cor', FICHA_CORES[key] || '#8a6d3b');
+  win.el.querySelector('[data-j="modo"]').textContent = win.modo === 'completa' ? 'Simples' : 'Completa';
+  win.el.querySelector('[data-j="editar"]').style.display = edita ? '' : 'none';
+  const fe = f && f.formas ? formaEfetiva(key, win) : null;
+  win.el.querySelector('.tit').textContent = '📜 ' + nomeFicha(key) + (fe && Object.keys(f.formas).length > 1 ? ' · ' + fe.forma.nome : '');
+  if (win.modo === 'completa' && fe){
+    win.abasEl.style.display = '';
+    win.abasEl.innerHTML = [['combate','⚔ Combate'],['pericias','🎯 Perícias'],['poderes','💪 Poderes'],['magias','✨ Magias']].map(([a, r]) =>
+      `<button type="button" data-aba-j="${a}" class="${win.aba === a ? 'ativa' : ''}">${r}</button>`).join('') +
+      (eNpc(key) ? '' : '<button type="button" data-inv="1" title="Abrir o inventário desta personagem">🎒 Inventário</button>');
+  } else win.abasEl.style.display = 'none';
+  if (!f || !f.formas || !fe){
+    win.corpoEl.innerHTML = '<div class="card"><p class="muted">A ficha desta personagem ainda não foi cadastrada no sistema.</p></div>';
+    return;
+  }
+  win.corpoEl.innerHTML = win.modo === 'completa' ? jfCompleta(win, f, fe, edita) : jfRapida(win, f, fe, edita);
+  ligarBotoesJanela(win, edita);
+  win.corpoEl.scrollTop = sc;
+}
+function ligarBotoesJanela(win, edita){
+  const key = win.key, corpo = win.corpoEl;
+  win.abasEl.querySelectorAll('[data-aba-j]').forEach(b => b.addEventListener('click', () => { win.aba = b.getAttribute('data-aba-j'); desenharJanela(win, true); }));
+  const inv = win.abasEl.querySelector('[data-inv]');
+  if (inv) inv.addEventListener('click', () => { const nav = document.querySelector('#abas [data-aba="inventario"]'); if (nav) nav.click(); });
   corpo.querySelectorAll('[data-per]').forEach(el => el.addEventListener('click', () => {
-    const fe = formaEfetiva(pid); if (!fe) return;
+    const fe = formaEfetiva(key, win); if (!fe) return;
     const p = Object.values(fe.forma.pericias || {}).find(x => x.nome === el.getAttribute('data-per'));
     if (!p) return;
     const tot = totalPericia(fe.forma, p);
-    rolarDaFicha(pid, '1d20' + (tot ? (tot > 0 ? '+' + tot : '' + tot) : ''), p.nome);
+    rolarDaFicha(key, '1d20' + (tot ? (tot > 0 ? '+' + tot : '' + tot) : ''), p.nome);
   }));
   corpo.querySelectorAll('[data-atr]').forEach(el => el.addEventListener('click', () => {
-    const fe = formaEfetiva(pid); if (!fe) return;
+    const fe = formaEfetiva(key, win); if (!fe) return;
     const k = el.getAttribute('data-atr'), v = fe.forma.atributos[k] || 0;
-    rolarDaFicha(pid, '1d20' + (v ? (v > 0 ? '+' + v : '' + v) : ''), 'Teste de ' + k.toUpperCase());
+    rolarDaFicha(key, '1d20' + (v ? (v > 0 ? '+' + v : '' + v) : ''), 'Teste de ' + k.toUpperCase());
   }));
-  corpo.querySelectorAll('[data-atk]').forEach(el => el.addEventListener('click', () => rolarAtaque(pid, +el.getAttribute('data-atk'), el.getAttribute('data-parte'))));
-  corpo.querySelectorAll('[data-forma]').forEach(el => el.addEventListener('click', () => trocarForma(pid, el.getAttribute('data-forma'))));
-  corpo.querySelectorAll('[data-vital]').forEach(el => el.addEventListener('click', () => ajustarVital(pid, el.getAttribute('data-vital'), +el.getAttribute('data-delta'))));
-  corpo.querySelectorAll('[data-vitalset]').forEach(el => el.addEventListener('click', () => definirVital(pid, el.getAttribute('data-vitalset'))));
-  corpo.querySelectorAll('[data-cond]').forEach(el => el.addEventListener('click', () => fichaCondicao(pid, 'del', +el.getAttribute('data-cond'))));
-  const ca = corpo.querySelector('[data-condadd]'); if (ca) ca.addEventListener('click', () => fichaCondicao(pid, 'add'));
-  const fr = $('frForma'); if (fr) fr.addEventListener('change', () => trocarForma(pid, fr.value));
+  corpo.querySelectorAll('[data-atk]').forEach(el => el.addEventListener('click', () => rolarAtaque(key, win, +el.getAttribute('data-atk'), el.getAttribute('data-parte'))));
+  corpo.querySelectorAll('[data-forma]').forEach(el => el.addEventListener('click', () => trocarForma(key, win, el.getAttribute('data-forma'))));
+  corpo.querySelectorAll('[data-vital]').forEach(el => el.addEventListener('click', () => ajustarVital(key, el.getAttribute('data-vital'), +el.getAttribute('data-delta'))));
+  corpo.querySelectorAll('[data-vitalset]').forEach(el => el.addEventListener('click', () => definirVital(key, el.getAttribute('data-vitalset'))));
+  corpo.querySelectorAll('[data-cond]').forEach(el => el.addEventListener('click', () => fichaCondicao(key, 'del', +el.getAttribute('data-cond'))));
+  const ca = corpo.querySelector('[data-condadd]'); if (ca) ca.addEventListener('click', () => fichaCondicao(key, 'add'));
+  corpo.querySelectorAll('[data-magia]').forEach(el => el.addEventListener('click', () => conjurar(key, win, el.getAttribute('data-magia'))));
+  const fr = corpo.querySelector('.fr-forma'); if (fr) fr.addEventListener('change', () => trocarForma(key, win, fr.value));
 }
 
-/* ----- editar forma ----- */
-let fePid = null, feFid = null;
-function abrirEditarFicha(){
-  const pid = fichaPersonagemAtual(); if (!podeEditarFicha(pid)) return;
-  const fe = formaEfetiva(pid); if (!fe) return;
-  fePid = pid; feFid = fe.fid;
+/* ---------- biblioteca de fichas ---------- */
+let biblioFiltro = 'todas';
+function modeloBaseFicha(){
+  const pericias = {};
+  PERICIAS_BASE.forEach(([slug, nome, atr]) => pericias[slug] = {nome, atr, treinada: false, outros: 0});
+  return {formaAtiva: 'principal', pvAtual: 10, pmAtual: 0, condicoes: [], formas: {principal: {
+    nome: 'Principal', retrato: '', raca: '', classe: '', nivel: 1, divindade: '',
+    atributos: {for: 0, des: 0, con: 0, int: 0, sab: 0, car: 0}, pvMax: 10, pmMax: 0,
+    defesaArmadura: 0, defesaEscudo: 0, defesaOutros: 0, desloc: '9m', cdMagias: 0,
+    pericias, ataques: [], poderes: [], magias: []}}};
+}
+function abrirBiblio(){ desenharBiblio(); $('dlgBiblio').showModal(); }
+function desenharBiblio(){
+  $('btnBiblioNova').style.display = IS_GM ? '' : 'none';
+  document.querySelectorAll('[data-bfiltro]').forEach(b => {
+    b.style.display = (!IS_GM && b.getAttribute('data-bfiltro') === 'npcs') ? 'none' : '';
+    b.classList.toggle('ativa', b.getAttribute('data-bfiltro') === biblioFiltro);
+  });
+  const busca = ($('biblioBusca').value || '').toLowerCase();
+  const linhas = [];
+  if (biblioFiltro !== 'npcs'){
+    CHARACTERS.filter(c => !VISITANTES.includes(c.id)).forEach(c => {
+      const f = getFicha(c.id); if (!f) return;
+      const fe = formaEfetiva(c.id, null); if (!fe) return;
+      if (busca && c.name.toLowerCase().indexOf(busca) < 0) return;
+      linhas.push({key: c.id, nome: c.name, img: c.img, sub: (fe.forma.raca || '') + ' · ' + (fe.forma.classe || '') + ' · Nível ' + (fe.forma.nivel || ''), npc: false});
+    });
+  }
+  if (IS_GM && biblioFiltro !== 'jogadoras'){
+    Object.entries(DB.npcs || {}).forEach(([id, npc]) => {
+      if (!npc || !npc.ficha) return;
+      const fe = formaEfetiva('npc:' + id, null); if (!fe) return;
+      if (busca && (npc.nome || '').toLowerCase().indexOf(busca) < 0) return;
+      linhas.push({key: 'npc:' + id, nome: npc.nome || 'NPC', img: fe.forma.retrato || '', sub: 'NPC · ' + (fe.forma.raca || '') + ' · ' + (fe.forma.classe || '') + ' · Nível ' + (fe.forma.nivel || ''), npc: true});
+    });
+  }
+  $('biblioLista').innerHTML = linhas.length ? linhas.map(l => `<div class="biblio-row">
+    ${l.img ? `<img src="${esc(l.img)}" alt="">` : '<span style="font-size:30px;width:44px;text-align:center;">🛡</span>'}
+    <div class="bn"><b>${esc(l.nome)}</b><span>${esc(l.sub)}</span></div>
+    <button type="button" data-babrir="${esc(l.key)}">Abrir</button>
+    ${IS_GM && l.npc ? `<button type="button" class="ghost" data-bdup="${esc(l.key)}">Duplicar</button><button type="button" class="ghost" data-bdel="${esc(l.key)}">Apagar</button>` : ''}
+  </div>`).join('') : '<p class="muted">Nenhuma ficha encontrada.</p>';
+  $('biblioLista').querySelectorAll('[data-babrir]').forEach(b => b.addEventListener('click', () => { fechar('dlgBiblio'); abrirFicha(b.getAttribute('data-babrir')); }));
+  $('biblioLista').querySelectorAll('[data-bdup]').forEach(b => b.addEventListener('click', () => duplicarNpc(b.getAttribute('data-bdup'))));
+  $('biblioLista').querySelectorAll('[data-bdel]').forEach(b => b.addEventListener('click', () => apagarNpc(b.getAttribute('data-bdel'))));
+}
+function novaFichaNpc(){
+  const nome = prompt('Nome do NPC/personagem:'); if (!nome) return;
+  const id = 'npc-' + slugTxt(nome) + '-' + Date.now().toString(36);
+  db.ref('npcs/' + id).set({nome: nome.trim(), ficha: modeloBaseFicha()}).then(() => {
+    fechar('dlgBiblio');
+    const win = abrirFicha('npc:' + id);
+    toast('Ficha criada — agora é só preencher 💜');
+    setTimeout(() => abrirEditarFicha(win), 350);
+  });
+}
+function duplicarNpc(key){
+  const id = idDe(key), orig = DB.npcs && DB.npcs[id]; if (!orig) return;
+  const novoId = 'npc-' + slugTxt(orig.nome || 'npc') + '-' + Date.now().toString(36);
+  const copia = JSON.parse(JSON.stringify(orig)); copia.nome = (orig.nome || 'NPC') + ' (cópia)';
+  db.ref('npcs/' + novoId).set(copia).then(() => { desenharBiblio(); toast('Ficha duplicada.'); });
+}
+function apagarNpc(key){
+  const id = idDe(key), npc = DB.npcs && DB.npcs[id]; if (!npc) return;
+  if (!confirm('Apagar a ficha de "' + (npc.nome || 'NPC') + '"? Não dá pra desfazer por aqui.')) return;
+  const win = janelaDe(key); if (win) fecharJanela(win);
+  db.ref('npcs/' + id).remove().then(() => { desenharBiblio(); toast('Ficha apagada.'); });
+}
+
+/* ---------- editar forma ---------- */
+let feKey = null, feFid = null, feWin = null;
+function abrirEditarFicha(win){
+  const key = win.key; if (!podeEditarFicha(key)) return;
+  const fe = formaEfetiva(key, win); if (!fe) return;
+  feKey = key; feFid = fe.fid; feWin = win;
   const forma = fe.forma;
-  $('feNome').textContent = nomeDe(pid);
+  $('feNome').textContent = nomeFicha(key);
   $('feNomeForma').value = forma.nome || ''; $('feRetrato').value = forma.retrato || '';
   $('feRaca').value = forma.raca || ''; $('feClasse').value = forma.classe || '';
   $('feNivel').value = forma.nivel || 1; $('feDivindade').value = forma.divindade || '';
@@ -2006,7 +2217,7 @@ function abrirEditarFicha(){
   $('dlgFichaEdit').showModal();
 }
 function salvarEditarFicha(){
-  const f = getFicha(fePid); if (!f || !f.formas[feFid]) return;
+  const f = getFicha(feKey); if (!f || !f.formas[feFid]) return;
   const forma = JSON.parse(JSON.stringify(f.formas[feFid]));
   forma.nome = $('feNomeForma').value.trim() || forma.nome;
   forma.retrato = $('feRetrato').value.trim();
@@ -2025,78 +2236,60 @@ function salvarEditarFicha(){
     if (t) forma.pericias[slug].treinada = t.checked;
     if (o) forma.pericias[slug].outros = parseInt(o.value, 10) || 0;
   });
-  db.ref('players/' + fePid + '/ficha/formas/' + feFid).set(forma).then(() => {
-    const ff = getFicha(fePid);
-    db.ref('players/' + fePid + '/ficha').update({pvAtual: Math.min(+ff.pvAtual || 0, forma.pvMax), pmAtual: Math.min(+ff.pmAtual || 0, forma.pmMax)});
-    fechar('dlgFichaEdit'); fichaUltimoJSON = ''; desenharFicha(true); toast('Forma salva 💜');
+  db.ref(baseDe(feKey) + '/ficha/formas/' + feFid).set(forma).then(() => {
+    const ff = getFicha(feKey);
+    db.ref(baseDe(feKey) + '/ficha').update({pvAtual: Math.min(+ff.pvAtual || 0, forma.pvMax), pmAtual: Math.min(+ff.pmAtual || 0, forma.pmMax)});
+    fechar('dlgFichaEdit'); if (feWin) desenharJanela(feWin, true); toast('Forma salva 💜');
   });
 }
 function novaFormaFicha(){
-  const f = getFicha(fePid); if (!f || !f.formas[feFid]) return;
+  const f = getFicha(feKey); if (!f || !f.formas[feFid]) return;
   const nome = prompt('Nome da nova forma:'); if (!nome) return;
-  const fid = nome.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || ('forma' + Date.now());
+  const fid = slugTxt(nome) || ('forma' + Date.now());
   if (f.formas[fid]){ toast('Já existe uma forma com esse nome.'); return; }
   const copia = JSON.parse(JSON.stringify(f.formas[feFid])); copia.nome = nome;
-  db.ref('players/' + fePid + '/ficha/formas/' + fid).set(copia).then(() => { fechar('dlgFichaEdit'); toast('Forma criada — edite ela quando quiser.'); });
+  db.ref(baseDe(feKey) + '/ficha/formas/' + fid).set(copia).then(() => { fechar('dlgFichaEdit'); toast('Forma criada — edite ela quando quiser.'); });
 }
 function apagarFormaFicha(){
-  const f = getFicha(fePid); if (!f) return;
+  const f = getFicha(feKey); if (!f) return;
   if (Object.keys(f.formas).length <= 1){ toast('A ficha precisa de pelo menos uma forma.'); return; }
   if (!confirm('Apagar a forma "' + (f.formas[feFid].nome || feFid) + '"? Não dá pra desfazer por aqui.')) return;
   const outra = Object.keys(f.formas).find(x => x !== feFid);
   const upd = {}; upd['formas/' + feFid] = null;
   if (f.formaAtiva === feFid) upd.formaAtiva = outra;
-  db.ref('players/' + fePid + '/ficha').update(upd).then(() => { fechar('dlgFichaEdit'); fichaFormaVista = null; fichaUltimoJSON = ''; desenharFicha(true); toast('Forma apagada.'); });
+  db.ref(baseDe(feKey) + '/ficha').update(upd).then(() => { fechar('dlgFichaEdit'); if (feWin){ feWin.formaVista = null; desenharJanela(feWin, true); } toast('Forma apagada.'); });
 }
 
-/* ----- ligações da janela ----- */
-$('btnFicha').addEventListener('click', () => abrirFecharFicha());
-$('btnFichaFechar').addEventListener('click', () => abrirFecharFicha(false));
-$('btnFichaModo').addEventListener('click', () => {
-  fichaModo = fichaModo === 'completa' ? 'rapida' : 'completa';
-  try { localStorage.setItem('mmb_ficha_modo', fichaModo); } catch(e){}
-  fichaUltimoJSON = ''; desenharFicha(true);
-});
-$('btnFichaEditar').addEventListener('click', abrirEditarFicha);
+/* ---------- botões, atalhos e gancho ---------- */
+function acaoBotaoFicha(){
+  if (IS_GM || SOU_VISITANTE){ abrirBiblio(); return; }
+  const win = janelaDe(ME);
+  if (!win) abrirFicha(ME);
+  else if (win.min) minimizarJanela(win, false);
+  else fecharJanela(win);
+}
+$('btnFicha').addEventListener('click', acaoBotaoFicha);
+$('btnBiblio').addEventListener('click', abrirBiblio);
+$('btnBiblioNova').addEventListener('click', novaFichaNpc);
+$('biblioBusca').addEventListener('input', desenharBiblio);
+document.querySelectorAll('[data-bfiltro]').forEach(b => b.addEventListener('click', () => { biblioFiltro = b.getAttribute('data-bfiltro'); desenharBiblio(); }));
 $('btnFeSalvar').addEventListener('click', salvarEditarFicha);
 $('btnFeNovaForma').addEventListener('click', novaFormaFicha);
 $('btnFeApagarForma').addEventListener('click', apagarFormaFicha);
 document.addEventListener('keydown', e => {
-  if ((e.key === 'f' || e.key === 'F') && ME && !e.ctrlKey && !e.metaKey && !e.altKey){
-    const t = e.target;
-    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
-    if (document.querySelector('dialog[open]')) return;
-    abrirFecharFicha();
-  }
+  if (!ME) return;
+  const t = e.target;
+  const digitando = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+  if (e.ctrlKey && e.shiftKey && (e.key === 'F' || e.key === 'f')){ e.preventDefault(); if (!digitando) acaoBotaoFicha(); return; }
+  if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey && !digitando && !document.querySelector('dialog[open]')) acaoBotaoFicha();
 });
-(function(){
-  const topo = $('fichaTopo'), win = $('fichaWin');
-  let drag = null;
-  topo.addEventListener('pointerdown', e => {
-    if (e.target.closest('button,select')) return;
-    drag = {dx: e.clientX - win.offsetLeft, dy: e.clientY - win.offsetTop};
-    topo.setPointerCapture(e.pointerId);
-  });
-  topo.addEventListener('pointermove', e => {
-    if (!drag) return;
-    win.style.left = Math.max(0, Math.min(innerWidth - 80, e.clientX - drag.dx)) + 'px';
-    win.style.top = Math.max(0, Math.min(innerHeight - 40, e.clientY - drag.dy)) + 'px';
-  });
-  topo.addEventListener('pointerup', () => {
-    if (drag){ try { localStorage.setItem('mmb_ficha_pos', JSON.stringify({x: win.offsetLeft, y: win.offsetTop})); } catch(e){} }
-    drag = null;
-  });
-})();
-
-/* gancho: redesenha a ficha quando o banco muda e mostra/esconde o botão */
-const _renderAntesDaFicha = render;
+const _renderAntesDaFicha2 = render;
 render = function(){
-  _renderAntesDaFicha();
-  const bf = $('btnFicha');
-  if (bf) bf.style.display = (ME && DB) ? 'block' : 'none';
-  if (fichaAberta && !$('dlgFichaEdit').open) desenharFicha();
+  _renderAntesDaFicha2();
+  const bf = $('btnFicha'); if (bf) bf.style.display = (ME && DB) ? 'block' : 'none';
+  const bb = $('btnBiblio'); if (bb) bb.style.display = (IS_GM && DB) ? 'block' : 'none';
+  if (!$('dlgFichaEdit').open) janelasFicha.forEach(w => desenharJanela(w));
 };
-
 </script>
 </body>
 </html>
